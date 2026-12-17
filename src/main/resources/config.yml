@@ -1,0 +1,38 @@
+# ItemCustomizer — configuration
+# Après une modification : /itemcustomizer reload
+
+# Préfixe des messages du plugin (format MiniMessage : <red>, <bold>, <#ff8800>...).
+prefixe: "<dark_aqua>[<aqua>ItemCustomizer</aqua>]</dark_aqua> "
+
+limites:
+  # Poids maximal du nom + de la description une fois enregistrés dans l'item (1000 à 100000).
+  # Un dégradé ou un arc-en-ciel enregistre une couleur PAR LETTRE : sans ce plafond, un coffre rempli d'items
+  # très chargés peut dépasser la taille maximale d'un paquet et empêcher les joueurs de charger le chunk.
+  poids-max: 12000
+
+# Pouvoirs des items (actions, protections, effets passifs) et certificats des récompenses : ils sont signés avec la
+# clé secrète plugins/ItemCustomizer/cle-actions.key, créée au premier démarrage. Sans elle, un joueur en créatif
+# pourrait fabriquer un item qui fait exécuter n'importe quelle commande à la console, ou une fausse récompense.
+#  - Ne la partagez jamais (pas de capture d'écran, pas de dépôt public).
+#  - Si vous la perdez ou la supprimez, les pouvoirs des items existants cessent de fonctionner et leurs
+#    certificats ne sont plus reconnus.
+#  - Pour utiliser les mêmes items sur plusieurs serveurs, copiez ce même fichier sur chacun.
+
+saisie:
+  # Secondes laissées pour écrire un texte dans le chat (10 à 600). Passé ce délai, le joueur est prévenu et ses
+  # messages partent de nouveau dans le chat normalement.
+  delai: 60
+
+# Items donnés depuis la bibliothèque (/ic donner, /ic prendre, menu) : dans leur nom et leur description,
+# {joueur}, {date}, {numero} et {max} sont remplacés au moment du don (« Remportée par {joueur} le {date} »).
+dons:
+  # Format de {date} (dd = jour, MM = mois, yyyy = année, HH:mm = heure ; ex. "dd/MM/yyyy" ou "d MMMM yyyy").
+  format-date: "dd/MM/yyyy"
+
+# Plugin d'origine des items (bibliothèque rangée par plugin, éditeur, /ic info) : il est reconnu aux données que
+# chaque plugin pose sur ses items (ex. « brewery » pour les boissons de Brewery / TheBrewingProject).
+origines:
+  # Espaces de noms à ne jamais prendre pour une origine : ceux d'un plugin qui marque TOUS les items qui passent
+  # (anti-duplication, verrous, boutiques...), sinon ses items « normaux » seraient rangés à son nom.
+  # Ex. : ignorer: ["antidupe", "monplugin"]
+  ignorer: []

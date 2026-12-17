@@ -1,0 +1,4 @@
+# Mêmes fins de ligne partout, même avec git pour Windows : en CRLF, gradlew ne se lance plus sous Linux.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary

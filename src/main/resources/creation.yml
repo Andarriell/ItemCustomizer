@@ -1,0 +1,192 @@
+# ItemCustomizer : items proposés par « Créer un objet » (/itemcustomizer creer).
+#
+# Le sélecteur ne montre que les items listés ici : on garde des bases cohérentes pour des items de RP et des
+# récompenses d'event, plutôt que tout le menu créatif (1 400 items, surtout des blocs).
+#
+# - Un onglet par section, dans l'ordre du fichier : 9 au maximum (une rangée du menu).
+#   nom   : texte de l'onglet (couleurs possibles : <gold>, &6...).
+#   icone : item affiché sur l'onglet.
+#   items : identifiants des items (minecraft:diamond_sword, ou simplement diamond_sword).
+#           "#minecraft:swords" ajoute tous les items d'un tag du jeu : les nouveautés des futures versions
+#           de Minecraft y apparaissent toutes seules.
+# - Un identifiant inconnu est signalé dans la console au démarrage (et à /itemcustomizer reload), puis ignoré.
+# - La recherche du sélecteur ne cherche que parmi ces items.
+# - Supprime ce fichier pour retrouver la liste d'origine au prochain démarrage.
+
+onglets:
+  armes:
+    nom: "Armes"
+    icone: "minecraft:netherite_sword"
+    items:
+      - "#minecraft:swords"
+      - "#minecraft:axes"
+      - "#minecraft:spears"
+      - "minecraft:mace"
+      - "minecraft:trident"
+      - "minecraft:bow"
+      - "minecraft:crossbow"
+      - "#minecraft:arrows"
+      - "minecraft:shield"
+
+  armures:
+    nom: "Armures et équipement"
+    icone: "minecraft:diamond_chestplate"
+    items:
+      - "#minecraft:head_armor"
+      - "#minecraft:chest_armor"
+      - "#minecraft:leg_armor"
+      - "#minecraft:foot_armor"
+      - "minecraft:elytra"
+
+  outils:
+    nom: "Outils"
+    icone: "minecraft:golden_pickaxe"
+    items:
+      - "#minecraft:pickaxes"
+      - "#minecraft:shovels"
+      - "#minecraft:hoes"
+      - "minecraft:fishing_rod"
+      - "minecraft:shears"
+      - "minecraft:brush"
+      - "minecraft:flint_and_steel"
+      - "minecraft:spyglass"
+      - "minecraft:compass"
+      - "minecraft:recovery_compass"
+      - "minecraft:clock"
+      - "minecraft:lead"
+      - "minecraft:goat_horn"
+      - "#minecraft:bundles"
+
+  nourriture:
+    nom: "Nourriture"
+    icone: "minecraft:golden_apple"
+    items:
+      - "minecraft:golden_apple"
+      - "minecraft:enchanted_golden_apple"
+      - "minecraft:golden_carrot"
+      - "minecraft:apple"
+      - "minecraft:bread"
+      - "minecraft:cookie"
+      - "minecraft:pumpkin_pie"
+      - "minecraft:cake"
+      - "minecraft:cooked_beef"
+      - "minecraft:cooked_porkchop"
+      - "minecraft:cooked_chicken"
+      - "minecraft:cooked_mutton"
+      - "minecraft:cooked_rabbit"
+      - "minecraft:cooked_cod"
+      - "minecraft:cooked_salmon"
+      - "minecraft:baked_potato"
+      - "minecraft:mushroom_stew"
+      - "minecraft:rabbit_stew"
+      - "minecraft:beetroot_soup"
+      - "minecraft:suspicious_stew"
+      - "minecraft:sweet_berries"
+      - "minecraft:glow_berries"
+      - "minecraft:melon_slice"
+      - "minecraft:chorus_fruit"
+      - "minecraft:honey_bottle"
+      - "minecraft:milk_bucket"
+
+  potions:
+    nom: "Potions et fioles"
+    icone: "minecraft:potion"
+    items:
+      - "minecraft:potion"
+      - "minecraft:splash_potion"
+      - "minecraft:lingering_potion"
+      - "minecraft:glass_bottle"
+      - "minecraft:experience_bottle"
+      - "minecraft:dragon_breath"
+      - "minecraft:ominous_bottle"
+
+  tresors:
+    nom: "Trésors et reliques"
+    icone: "minecraft:nether_star"
+    items:
+      - "minecraft:diamond"
+      - "minecraft:emerald"
+      - "minecraft:gold_ingot"
+      - "minecraft:gold_nugget"
+      - "minecraft:iron_ingot"
+      - "minecraft:copper_ingot"
+      - "minecraft:netherite_ingot"
+      - "minecraft:netherite_scrap"
+      - "minecraft:lapis_lazuli"
+      - "minecraft:quartz"
+      - "minecraft:amethyst_shard"
+      - "minecraft:echo_shard"
+      - "minecraft:prismarine_crystals"
+      - "minecraft:nether_star"
+      - "minecraft:heart_of_the_sea"
+      - "minecraft:nautilus_shell"
+      - "minecraft:totem_of_undying"
+      - "minecraft:ender_pearl"
+      - "minecraft:ender_eye"
+      - "minecraft:blaze_rod"
+      - "minecraft:breeze_rod"
+      - "minecraft:ghast_tear"
+      - "minecraft:rabbit_foot"
+      - "minecraft:phantom_membrane"
+      - "minecraft:shulker_shell"
+      - "minecraft:heavy_core"
+      - "minecraft:trial_key"
+      - "minecraft:ominous_trial_key"
+      - "minecraft:dragon_egg"
+      - "#minecraft:decorated_pot_sherds"
+
+  ecrits:
+    nom: "Livres et parchemins"
+    icone: "minecraft:writable_book"
+    items:
+      - "minecraft:book"
+      - "minecraft:writable_book"
+      - "minecraft:written_book"
+      - "minecraft:enchanted_book"
+      - "minecraft:knowledge_book"
+      - "minecraft:paper"
+      - "minecraft:map"
+      - "minecraft:name_tag"
+
+  decorations:
+    nom: "Têtes et décorations"
+    icone: "minecraft:player_head"
+    items:
+      - "minecraft:player_head"
+      - "minecraft:skeleton_skull"
+      - "minecraft:wither_skeleton_skull"
+      - "minecraft:zombie_head"
+      - "minecraft:creeper_head"
+      - "minecraft:piglin_head"
+      - "minecraft:dragon_head"
+      - "minecraft:carved_pumpkin"
+      - "minecraft:lantern"
+      - "minecraft:soul_lantern"
+      - "#minecraft:candles"
+      - "#minecraft:small_flowers"
+
+  divers:
+    nom: "Divers"
+    icone: "minecraft:tripwire_hook"
+    items:
+      - "minecraft:tripwire_hook"
+      - "minecraft:stick"
+      - "minecraft:bone"
+      - "minecraft:feather"
+      - "minecraft:string"
+      - "minecraft:leather"
+      - "minecraft:flint"
+      - "minecraft:gunpowder"
+      - "minecraft:glowstone_dust"
+      - "minecraft:redstone"
+      - "minecraft:sugar"
+      - "minecraft:slime_ball"
+      - "minecraft:fire_charge"
+      - "minecraft:snowball"
+      - "minecraft:egg"
+      - "minecraft:firework_rocket"
+      - "minecraft:firework_star"
+      - "minecraft:ink_sac"
+      - "minecraft:glow_ink_sac"
+      - "minecraft:bowl"
+      - "#minecraft:dyes"

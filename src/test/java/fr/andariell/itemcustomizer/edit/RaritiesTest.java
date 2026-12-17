@@ -1,0 +1,149 @@
+package fr.andariell.itemcustomizer.edit;
+
+import fr.andariell.itemcustomizer.text.ItemText;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RaritiesTest {
+
+    @Test
+    void lignesDuPalierPrecedentRetirees() {
+        layout(List.of("H", "a", "b", "", "F"), List.of("H"), List.of("", "F"), 1, 3, 0, 3, 4);
+        layout(List.of("a", "b"), List.of(), List.of(), 0, 2);
+        // Description vide : en-tête et pied seulement.
+        layout(List.of("H", "F"), List.of("H"), List.of("F"), 1, 1, 0, 1);
+        // Description vidée autour de la ligne vide de séparation.
+        layout(List.of("H", "", "F"), List.of("H"), List.of("", "F"), 1, 1, 0, 1, 2);
+    }
+
+    /** Des lignes mises au-dessus ou au-dessous depuis ne doivent pas faire oublier celles du palier. */
+    @Test
+    void lignesDeplaceesReconnues() {
+        layout(List.of("a", "H", "F"), List.of("H"), List.of("F"), 0, 1, 1, 2);
+        layout(List.of("a", "H", "b", "F"), List.of("H"), List.of("F"), 0, 3, 1, 3);
+        layout(List.of("a", "", "F", "b"), List.of(), List.of("", "F"), 0, 4, 1, 2);
+        // Séparation remplie à la main : elle appartient à l'item, le pied reste celui du palier.
+        layout(List.of("a", "x", "F"), List.of(), List.of("", "F"), 0, 2, 2);
+        // Même texte écrit dans la description : c'est le dernier qui est le pied.
+        layout(List.of("F", "a", "", "F"), List.of(), List.of("", "F"), 0, 2, 2, 3);
+    }
+
+    private static void layout(List<String> lore, List<String> top, List<String> bottom, int start, int end, int... added) {
+        Rarities.Layout l = Rarities.layout(lore, top, bottom);
+        assertArrayEquals(added, l.added().stream().toArray(), lore.toString());
+        assertEquals(List.of(start, end), List.of(l.start(), l.end()), lore.toString());
+    }
+
+    /** Une ligne modifiée à la main depuis appartient à l'item : elle n'est jamais retirée. */
+    @Test
+    void lignesModifieesGardees() {
+        layout(List.of("H modifié", "a", "", "F"), List.of("H"), List.of("", "F"), 0, 2, 2, 3);
+        layout(List.of("a", "", "F modifié"), List.of(), List.of("", "F"), 0, 3);
+        // Les lignes du haut et du bas ne se chevauchent jamais.
+        layout(List.of("X"), List.of("X"), List.of("X"), 1, 1, 0);
+        layout(List.of("H"), List.of("H"), List.of("", "F"), 1, 1, 0);
+        // Un en-tête sans texte (balises seules) ne désigne aucune ligne vide de l'item.
+        layout(List.of("a", "", "b"), List.of(""), List.of(), 0, 3);
+    }
+
+    @Test
+    void charteParDefautValide(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("raretes.yml");
+        try (InputStream in = RaritiesTest.class.getResourceAsStream("/raretes.yml")) {
+            Files.copy(in, file);
+        }
+        List<String> warnings = new ArrayList<>();
+        List<Rarities.Tier> tiers = Rarities.load(file.toFile(), collecting(warnings));
+        assertEquals(List.of(), warnings);
+        assertEquals(List.of("commun", "peu-commun", "rare", "epique", "legendaire", "mythique"),
+                tiers.stream().map(Rarities.Tier::id).toList());
+        assertNull(tiers.getFirst().glint());
+        assertEquals(Boolean.TRUE, tiers.get(4).glint());
+        // Chaque palier livré colore lui-même le nom : la rareté Minecraft (d'autres couleurs) n'y sert jamais.
+        for (Rarities.Tier t : tiers) {
+            assertNull(t.rarity(), t.id());
+            assertTrue(ItemText.hasColor(ItemText.parse(t.style() + "x")), t.id());
+        }
+    }
+
+    /** Seule la charte d'une ancienne version, intacte, peut être remplacée par une mise à jour. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/raretes-0.12.yml", "/raretes-0.17.yml"})
+    void ancienneCharteIntacteReconnue(String name, @TempDir Path dir) throws Exception {
+        String old;
+        try (InputStream in = RaritiesTest.class.getResourceAsStream(name)) {
+            old = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n");
+        }
+        Path file = dir.resolve("raretes.yml");
+        Files.writeString(file, old);
+        assertTrue(Rarities.isOldDefault(file.toFile()));
+        Files.writeString(file, old.replace("\n", "\r\n"));
+        assertTrue(Rarities.isOldDefault(file.toFile()), "réenregistrée avec des fins de ligne Windows");
+        Files.writeString(file, old.replace("Légendaire", "Légende"));
+        assertFalse(Rarities.isOldDefault(file.toFile()), "modifiée : elle appartient au serveur");
+        try (InputStream in = RaritiesTest.class.getResourceAsStream("/raretes.yml")) {
+            Files.copy(in, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        assertFalse(Rarities.isOldDefault(file.toFile()));
+        assertFalse(Rarities.isOldDefault(dir.resolve("absent.yml").toFile()));
+    }
+
+    @Test
+    void palierInvalideIgnore(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("raretes.yml");
+        Files.writeString(file, """
+                raretes:
+                  "Mauvais id":
+                    style-nom: "<red>"
+                  bon:
+                    style-nom: "<red>"
+                    rarete: super
+                    brillance: peut-etre
+                """);
+        List<String> warnings = new ArrayList<>();
+        List<Rarities.Tier> tiers = Rarities.load(file.toFile(), collecting(warnings));
+        assertEquals(1, tiers.size());
+        assertNull(tiers.getFirst().rarity());
+        assertNull(tiers.getFirst().glint());
+        assertEquals("", tiers.getFirst().footer());
+        assertEquals(2, warnings.size(), warnings.toString());
+    }
+
+    static Logger collecting(List<String> sink) {
+        Logger log = Logger.getAnonymousLogger();
+        log.setUseParentHandlers(false);
+        log.addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord r) {
+                if (r.getLevel().intValue() >= Level.WARNING.intValue()) sink.add(r.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        return log;
+    }
+}

@@ -1,0 +1,49 @@
+# ItemCustomizer — charte de rareté
+# Un style commun pour les items du serveur, appliqué en un clic depuis le menu (/ic, bouton « Rareté »).
+# Ce fichier est à vous : il n'est jamais écrasé par une mise à jour du plugin. Après une modification : /ic reload
+#
+# Pour chaque palier (identifiant en a-z 0-9 _ -, 14 paliers au plus, affichés dans cet ordre) :
+#   nom        nom du palier dans le menu (couleurs MiniMessage)
+#   style-nom  balises placées devant le nom de l'item : sa couleur, son dégradé (le texte du nom est gardé)
+#   entete     ligne ajoutée en haut de la description ("" ou absent : aucune)
+#   pied       ligne ajoutée en bas de la description, après une ligne vide ("" ou absent : aucune)
+#   brillance  true : l'item brille ; false : il ne brille jamais ; absent : inchangé
+#   rarete     common, uncommon, rare ou epic (rareté Minecraft de l'item) ; absent : inchangée
+#
+# Changer de palier remplace l'en-tête et le pied de l'ancien (sauf s'ils ont été modifiés à la main depuis).
+# Couleurs : <red>, <#ff8800>, <gradient:gold:yellow>, <bold>, <italic>... (pas de clic, survol ni police).
+
+raretes:
+  commun:
+    nom: "<white>Commun"
+    style-nom: "<white>"
+    pied: "<gray>Commun"
+    rarete: common
+  peu-commun:
+    nom: "<green>Peu commun"
+    style-nom: "<green>"
+    pied: "<green>✦ Peu commun"
+    rarete: uncommon
+  rare:
+    nom: "<aqua>Rare"
+    style-nom: "<aqua>"
+    pied: "<aqua>✦✦ Rare"
+    rarete: rare
+  epique:
+    nom: "<light_purple>Épique"
+    style-nom: "<light_purple>"
+    pied: "<light_purple>✦✦✦ Épique"
+    rarete: epic
+  legendaire:
+    nom: "<gold>Légendaire"
+    style-nom: "<gradient:gold:yellow><bold>"
+    pied: "<gold><bold>✦✦✦✦ Légendaire"
+    brillance: true
+    rarete: epic
+  mythique:
+    nom: "<gradient:#ff4fd8:#7b2bff>Mythique"
+    style-nom: "<gradient:#ff4fd8:#7b2bff><bold>"
+    entete: "<dark_gray>— Objet mythique —"
+    pied: "<gradient:#ff4fd8:#7b2bff><bold>✦✦✦✦✦ Mythique"
+    brillance: true
+    rarete: epic

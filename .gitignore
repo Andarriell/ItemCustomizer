@@ -1,0 +1,28 @@
+# Compilation
+.gradle/
+build/
+out/
+*.class
+
+# Jars livrés : à publier dans une « release » GitHub, pas dans le code (sauf le wrapper Gradle, nécessaire)
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Éditeurs
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Données d'un serveur : jamais dans le dépôt.
+# cle-actions.key signe les pouvoirs des items : qui l'a peut fabriquer un item qui lance des commandes en console.
+*.key
+*.pem
+*.env
+/bibliotheque.yml
+/recettes-en-test.yml
+/plugins/
+/run/
+logs/
+*.log

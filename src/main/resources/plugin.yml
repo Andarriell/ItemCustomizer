@@ -1,0 +1,38 @@
+name: ItemCustomizer
+version: "${version}"
+main: fr.andariell.itemcustomizer.ItemCustomizerPlugin
+api-version: "26.2"
+description: "Création d'items personnalisés en jeu (récompenses d'événement, objets RP) : texte en couleur, rareté, apparence, têtes, potions, enchantements, attributs, composants, actions, effets passifs, protections, bibliothèque avec dons personnalisés, éditions limitées et certificats. Éditeur de recettes pour TheBrewingProject, indices pour les joueurs avec BreweryRecipes."
+authors: [Andariell]
+website: "https://github.com/Andarriell?tab=repositories"
+# Intégrations facultatives : chargées avant ItemCustomizer si elles sont installées, jamais obligatoires.
+softdepend: [TheBrewingProject, BreweryRecipes]
+
+commands:
+  itemcustomizer:
+    description: "Personnaliser un item (menu, création, nom, description, bibliothèque, dons, authenticité...)"
+    usage: "/<command> [aide]"
+    aliases: [ic, icustom]
+    # Sans cette permission, la commande n'existe pas pour le joueur (ni aide, ni complétion).
+    permission: itemcustomizer.animateur
+
+permissions:
+  itemcustomizer.utiliser:
+    description: "Joueurs : profiter des pouvoirs des items reçus (actions et effets passifs). Ne donne aucun accès à /ic"
+    default: true
+  # Chaque niveau comprend le précédent.
+  itemcustomizer.animateur:
+    description: "Nouveaux animateurs : ouvrir la bibliothèque, prendre et donner ses items (sauf ceux qui lancent des commandes), /ic info"
+    default: op
+    children:
+      itemcustomizer.utiliser: true
+  itemcustomizer.staff:
+    description: "Équipe de confiance : créer et modifier les items, les enregistrer, les éditions limitées, les recettes de TheBrewingProject (écrites dans son recipes.yml et rechargées par « Appliquer »), brasser celles en test, et les commandes dans les actions des items. ATTENTION, ces commandes équivalent à un accès console"
+    default: op
+    children:
+      itemcustomizer.animateur: true
+  itemcustomizer.admin:
+    description: "Admins : itemcustomizer.staff, plus supprimer de la bibliothèque (définitif) et /ic reload"
+    default: op
+    children:
+      itemcustomizer.staff: true
