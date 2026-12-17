@@ -1,0 +1,49 @@
+# ItemCustomizer — charte de rareté
+# Des paliers communs aux items du serveur, choisis depuis le menu (/ic, bouton « Rareté »).
+# Dès que vous l'avez modifié, ce fichier est à vous : une mise à jour du plugin ne l'écrase plus.
+# Après une modification : /ic reload
+#
+# Pour chaque palier (identifiant en a-z 0-9 _ -, 14 paliers au plus, affichés dans cet ordre) :
+#   nom        nom du palier dans le menu (couleurs MiniMessage)
+#
+# Appliqué en choisissant le palier (le nom de l'item ne change pas) :
+#   entete     ligne ajoutée en haut de la description ("" ou absent : aucune)
+#   pied       ligne ajoutée en bas de la description, après une ligne vide ("" ou absent : aucune)
+#   brillance  true : l'item brille ; false : il ne brille jamais ; absent : inchangé
+#
+# Appliqué au nom seulement si le joueur le demande (« Style du nom », case « Assortir à la rareté ») :
+#   style-nom  balises placées devant le nom : sa couleur, son dégradé (le texte du nom est gardé)
+#   rarete     facultatif, pour un palier dont style-nom ne donne aucune couleur : le nom prend alors celle de
+#              cette rareté Minecraft (common blanc, uncommon jaune, rare bleu clair, epic violet)
+#
+# Changer de palier remplace l'en-tête et le pied de l'ancien (sauf s'ils ont été modifiés à la main depuis).
+# Couleurs : <red>, <#ff8800>, <gradient:gold:yellow>, <bold>, <italic>... (pas de clic, survol ni police).
+
+raretes:
+  commun:
+    nom: "<white>Commun"
+    style-nom: "<white>"
+    pied: "<gray>Commun"
+  peu-commun:
+    nom: "<green>Peu commun"
+    style-nom: "<green>"
+    pied: "<green>✦ Peu commun"
+  rare:
+    nom: "<aqua>Rare"
+    style-nom: "<aqua>"
+    pied: "<aqua>✦✦ Rare"
+  epique:
+    nom: "<light_purple>Épique"
+    style-nom: "<light_purple>"
+    pied: "<light_purple>✦✦✦ Épique"
+  legendaire:
+    nom: "<gradient:gold:yellow><bold>Légendaire"
+    style-nom: "<gradient:gold:yellow><bold>"
+    pied: "<gradient:gold:yellow><bold>✦✦✦✦ Légendaire"
+    brillance: true
+  mythique:
+    nom: "<gradient:#ff4fd8:#7b2bff><bold>Mythique"
+    style-nom: "<gradient:#ff4fd8:#7b2bff><bold>"
+    entete: "<dark_gray>— Objet mythique —"
+    pied: "<gradient:#ff4fd8:#7b2bff><bold>✦✦✦✦✦ Mythique"
+    brillance: true

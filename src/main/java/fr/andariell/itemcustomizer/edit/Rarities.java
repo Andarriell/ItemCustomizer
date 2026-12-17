@@ -41,10 +41,16 @@ public final class Rarities {
     public static final int MAX_TIERS = 14;
     private static final Pattern ID = Pattern.compile("[a-z0-9_-]{1,32}");
     private static final int MAX_STYLE = 128, MAX_LINE = 256;
-    /** Empreintes (SHA-256, fins de ligne « \n ») des chartes déjà livrées : 0.4.0 à 0.12.0, puis 0.13.0 à 0.17.1. */
+    /**
+     * Empreintes (SHA-256, fins de ligne « \n ») des chartes déjà livrées, dans l'ordre. La dernière est celle de la
+     * 0.28.0 : y ajouter la charte en place avant de la changer, sinon les serveurs qui l'ont telle quelle la gardent.
+     */
     private static final Set<String> OLD_DEFAULTS = Set.of(
             "1dc93a33d28360846528990f452c5a4955176535def092869619ac0fa5341f6c",
-            "b371bd11a802d2750f271728d1604a0619440d33666486d6df2e4a847b67890f");
+            "b371bd11a802d2750f271728d1604a0619440d33666486d6df2e4a847b67890f",
+            "66dc74393904bce79ed4c396de3022279add1b3a1c76139c1d34117a69a40916",
+            "a1b72336f0571e44a5e7e591b98f2aa61bd6c28c62c073da4df565631a0efbba",
+            "7396e8ec00d7045e739344dfd90b6034d20aa6ead2c967b58572196b4133ffef");
 
     /**
      * @param style  balises ouvrantes à placer devant le nom (ex. {@code <gradient:gold:yellow>}), seulement si le

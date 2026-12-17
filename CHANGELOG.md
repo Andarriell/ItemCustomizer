@@ -6,6 +6,27 @@ Toutes les versions d'ItemCustomizer, de la plus récente à la première. Les c
 Les jars publiés sont dans les [releases](https://github.com/Andarriell/ItemCustomizer/releases). Les versions antérieures à
 la 0.23.2 ont servi aux essais et n'y sont pas.
 
+## 0.28.1 — 2026-12-17
+
+### Ajouté
+- Rareté : « Divin », « Primordial » et « Astral », au même rang que « Céleste » (six étoiles). À choisir selon l'histoire de
+  l'objet.
+
+## 0.28.0 — 2026-12-17
+
+### Ajouté
+- Rareté : un septième palier, « Céleste », au-dessus de « Mythique ».
+- Trois paliers à part, sans étoiles : « Unique », « Événement » et « Maudit ». Ils disent ce qu'est l'objet, pas s'il est plus
+  rare qu'un autre.
+
+### Modifié
+- Nouvelles couleurs pour les six paliers d'origine, plus faciles à distinguer : « Épique » (violet) et « Mythique » (rouge) se
+  confondaient, « Rare » passe du cyan au bleu. Leurs textes ne changent pas.
+
+**En mettant à jour** : `raretes.yml` est remplacé tout seul s'il n'a jamais été modifié ; sinon il est laissé tel quel (pour avoir
+la nouvelle charte : supprimer le fichier, puis `/icustom reload`). Les items déjà créés gardent leurs anciennes couleurs, qui sont
+écrites dedans. Pour en mettre un à jour : recliquer sur son palier dans le menu, puis l'enregistrer.
+
 ## 0.27.1 — 2026-12-17
 
 ### Modifié

@@ -17,33 +17,77 @@
 #              cette rareté Minecraft (common blanc, uncommon jaune, rare bleu clair, epic violet)
 #
 # Changer de palier remplace l'en-tête et le pied de l'ancien (sauf s'ils ont été modifiés à la main depuis).
+# Les couleurs sont écrites dans l'item : changer la charte ne change pas les items déjà créés. Pour en mettre un à jour,
+# recliquer sur son palier dans le menu, puis l'enregistrer.
 # Couleurs : <red>, <#ff8800>, <gradient:gold:yellow>, <bold>, <italic>... (pas de clic, survol ni police).
 
 raretes:
+  # L'échelle : plus il y a d'étoiles, plus c'est rare.
   commun:
     nom: "<white>Commun"
     style-nom: "<white>"
-    pied: "<gray>Commun"
+    pied: "<#B4B8BF>Commun"
   peu-commun:
-    nom: "<green>Peu commun"
-    style-nom: "<green>"
-    pied: "<green>✦ Peu commun"
+    nom: "<#6CCB4A>Peu commun"
+    style-nom: "<#6CCB4A>"
+    pied: "<#6CCB4A>✦ Peu commun"
   rare:
-    nom: "<aqua>Rare"
-    style-nom: "<aqua>"
-    pied: "<aqua>✦✦ Rare"
+    nom: "<#4A9BFF>Rare"
+    style-nom: "<#4A9BFF>"
+    pied: "<#4A9BFF>✦✦ Rare"
   epique:
-    nom: "<light_purple>Épique"
-    style-nom: "<light_purple>"
-    pied: "<light_purple>✦✦✦ Épique"
+    nom: "<#B06BFF>Épique"
+    style-nom: "<#B06BFF>"
+    pied: "<#B06BFF>✦✦✦ Épique"
   legendaire:
-    nom: "<gradient:gold:yellow><bold>Légendaire"
-    style-nom: "<gradient:gold:yellow><bold>"
-    pied: "<gradient:gold:yellow><bold>✦✦✦✦ Légendaire"
+    nom: "<gradient:#FFB01F:#FFE45C><bold>Légendaire"
+    style-nom: "<gradient:#FFB01F:#FFE45C><bold>"
+    pied: "<gradient:#FFB01F:#FFE45C><bold>✦✦✦✦ Légendaire"
     brillance: true
   mythique:
-    nom: "<gradient:#ff4fd8:#7b2bff><bold>Mythique"
-    style-nom: "<gradient:#ff4fd8:#7b2bff><bold>"
-    entete: "<dark_gray>— Objet mythique —"
-    pied: "<gradient:#ff4fd8:#7b2bff><bold>✦✦✦✦✦ Mythique"
+    nom: "<gradient:#FF2E4D:#FF6F61><bold>Mythique"
+    style-nom: "<gradient:#FF2E4D:#FF6F61><bold>"
+    entete: "<gray>— Objet mythique —"
+    pied: "<gradient:#FF2E4D:#FF6F61><bold>✦✦✦✦✦ Mythique"
     brillance: true
+  # Tout en haut, quatre paliers de même rang : choisir selon l'histoire de l'objet (ciel, divinité, lave, aurore).
+  # À garder pour quelques objets, sinon « Mythique » ne vaut plus rien.
+  celeste:
+    nom: "<gradient:#8FE3FF:#FFFFFF:#FFC2F0><bold>Céleste"
+    style-nom: "<gradient:#8FE3FF:#FFFFFF:#FFC2F0><bold>"
+    entete: "<gray>— Objet céleste —"
+    pied: "<gradient:#8FE3FF:#FFFFFF:#FFC2F0><bold>✦✦✦✦✦✦ Céleste"
+    brillance: true
+  divin:
+    nom: "<gradient:#FFFFFF:#FFF0B8:#FFD257><bold>Divin"
+    style-nom: "<gradient:#FFFFFF:#FFF0B8:#FFD257><bold>"
+    entete: "<gray>— Objet divin —"
+    pied: "<gradient:#FFFFFF:#FFF0B8:#FFD257><bold>✦✦✦✦✦✦ Divin"
+    brillance: true
+  primordial:
+    nom: "<gradient:#FF2E4D:#FFA51F:#FFF1A0><bold>Primordial"
+    style-nom: "<gradient:#FF2E4D:#FFA51F:#FFF1A0><bold>"
+    entete: "<gray>— Objet primordial —"
+    pied: "<gradient:#FF2E4D:#FFA51F:#FFF1A0><bold>✦✦✦✦✦✦ Primordial"
+    brillance: true
+  astral:
+    nom: "<gradient:#8A66FF:#4AD9FF:#B8FFF0><bold>Astral"
+    style-nom: "<gradient:#8A66FF:#4AD9FF:#B8FFF0><bold>"
+    entete: "<gray>— Objet astral —"
+    pied: "<gradient:#8A66FF:#4AD9FF:#B8FFF0><bold>✦✦✦✦✦✦ Astral"
+    brillance: true
+
+  # À part, sans étoiles : ils disent ce qu'est l'objet, pas s'il est plus rare qu'un autre.
+  unique:
+    nom: "<gradient:#12E0BE:#7DFFE6><bold>Unique"
+    style-nom: "<gradient:#12E0BE:#7DFFE6><bold>"
+    pied: "<gradient:#12E0BE:#7DFFE6><bold>◆ Unique"
+    brillance: true
+  evenement:
+    nom: "<gradient:#FF5CC0:#FF9BDA>Événement"
+    style-nom: "<gradient:#FF5CC0:#FF9BDA>"
+    pied: "<gradient:#FF5CC0:#FF9BDA>◆ Événement"
+  maudit:
+    nom: "<gradient:#D08A3C:#9A6428>Maudit"
+    style-nom: "<gradient:#D08A3C:#9A6428>"
+    pied: "<gradient:#D08A3C:#9A6428>◆ Maudit"

@@ -73,7 +73,8 @@ class RaritiesTest {
         List<String> warnings = new ArrayList<>();
         List<Rarities.Tier> tiers = Rarities.load(file.toFile(), collecting(warnings));
         assertEquals(List.of(), warnings);
-        assertEquals(List.of("commun", "peu-commun", "rare", "epique", "legendaire", "mythique"),
+        assertEquals(List.of("commun", "peu-commun", "rare", "epique", "legendaire", "mythique", "celeste",
+                        "divin", "primordial", "astral", "unique", "evenement", "maudit"),
                 tiers.stream().map(Rarities.Tier::id).toList());
         assertNull(tiers.getFirst().glint());
         assertEquals(Boolean.TRUE, tiers.get(4).glint());
@@ -82,11 +83,39 @@ class RaritiesTest {
             assertNull(t.rarity(), t.id());
             assertTrue(ItemText.hasColor(ItemText.parse(t.style() + "x")), t.id());
         }
+        // Une étoile de plus à chaque niveau, les quatre du sommet à égalité ; aucune pour les paliers à part.
+        assertEquals(List.of(0L, 1L, 2L, 3L, 4L, 5L, 6L, 6L, 6L, 6L, 0L, 0L, 0L), tiers.stream()
+                .map(t -> Rarities.plain(t.footer()).chars().filter(c -> c == '✦').count()).toList());
+    }
+
+    /**
+     * Les lignes d'un palier se reconnaissent à leur texte : une nouvelle charte peut changer les couleurs, mais un
+     * texte changé laisserait l'ancienne ligne dans les items déjà créés, à côté de la nouvelle.
+     */
+    @Test
+    void textesDesPaliersConserves(@TempDir Path dir) throws Exception {
+        List<List<Rarities.Tier>> charters = new ArrayList<>();
+        for (String name : List.of("/raretes-0.27.yml", "/raretes-0.28.0.yml", "/raretes.yml")) {
+            Path file = dir.resolve("raretes.yml");
+            try (InputStream in = RaritiesTest.class.getResourceAsStream(name)) {
+                Files.copy(in, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            charters.add(Rarities.load(file.toFile(), collecting(new ArrayList<>())));
+        }
+        List<Rarities.Tier> before = new ArrayList<>(charters.getFirst());
+        before.addAll(charters.get(1));
+        assertEquals(6 + 10, before.size());
+        for (Rarities.Tier old : before) {
+            Rarities.Tier now = Rarities.find(charters.getLast(), old.id());
+            assertEquals(Rarities.plain(old.header()), Rarities.plain(now.header()), old.id());
+            assertEquals(Rarities.plain(old.footer()), Rarities.plain(now.footer()), old.id());
+        }
     }
 
     /** Seule la charte d'une ancienne version, intacte, peut être remplacée par une mise à jour. */
     @ParameterizedTest
-    @ValueSource(strings = {"/raretes-0.12.yml", "/raretes-0.17.yml"})
+    @ValueSource(strings = {"/raretes-0.12.yml", "/raretes-0.17.yml", "/raretes-0.23.yml", "/raretes-0.27.yml",
+            "/raretes-0.28.0.yml"})
     void ancienneCharteIntacteReconnue(String name, @TempDir Path dir) throws Exception {
         String old;
         try (InputStream in = RaritiesTest.class.getResourceAsStream(name)) {
