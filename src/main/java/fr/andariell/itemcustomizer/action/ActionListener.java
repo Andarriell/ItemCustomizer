@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -43,15 +44,18 @@ public final class ActionListener implements Listener {
 
     private final ActionStore store;
     private final ActionRunner runner;
+    private final Supplier<AllowedCommands> allowed;
     private final Msg msg;
     private final Logger log;
     /** Dernier déclenchement par joueur et par déclencheur (index = Trigger#ordinal). */
     private final Map<UUID, long[]> lastUse = new HashMap<>();
     private final Map<UUID, Long> lastWarn = new HashMap<>();
+    private final Map<UUID, Long> lastRefusal = new HashMap<>();
 
-    public ActionListener(ActionStore store, ActionRunner runner, Msg msg, Logger log) {
+    public ActionListener(ActionStore store, ActionRunner runner, Supplier<AllowedCommands> allowed, Msg msg, Logger log) {
         this.store = store;
         this.runner = runner;
+        this.allowed = allowed;
         this.msg = msg;
         this.log = log;
     }
@@ -126,7 +130,32 @@ public final class ActionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent e) {
         ItemBehavior b = read(e.getPlayer(), e.getItem());
-        if (b != null) fire(e.getPlayer(), e.getItem(), e.getHand(), b, Trigger.CONSOMMATION, null);
+        if (b == null) return;
+        if (refusesCommand(e.getPlayer(), b.actions(Trigger.CONSOMMATION))) {
+            e.setCancelled(true); // sinon l'item serait perdu sans avoir rien fait
+            return;
+        }
+        fire(e.getPlayer(), e.getItem(), e.getHand(), b, Trigger.CONSOMMATION, null);
+    }
+
+    /**
+     * Une commande de ces actions n'est pas (ou plus) permise par config.yml ? Alors rien ne se lance et rien n'est
+     * décompté : une récompense à usage unique ne doit pas disparaître pour rien. La console dit quoi corriger, au plus
+     * une fois par minute et par joueur.
+     */
+    private boolean refusesCommand(Player p, List<ItemBehavior.Action> actions) {
+        List<ItemBehavior.Action> refused = allowed.get().refused(actions);
+        if (refused.isEmpty()) return false;
+        p.sendActionBar(Msg.parse("<red>Cet item lance une commande non permise ici : préviens l'équipe."));
+        long now = System.currentTimeMillis();
+        Long last = lastRefusal.get(p.getUniqueId());
+        if (last != null && now - last < WARN_MS) return true;
+        lastRefusal.put(p.getUniqueId(), now);
+        ItemBehavior.Action a = refused.getFirst();
+        log.warning("Item de " + p.getName() + " bloqué, sans être usé : « " + a.value() + " », " + allowed.get().problem(a)
+                + (a.type() == ItemBehavior.Type.COMMANDE_JOUEUR ? "."
+                : ". Pour permettre une commande : config.yml, " + AllowedCommands.PATH + "."));
+        return true;
     }
 
     /** Comportement valide de l'item ; null sinon (avertit, au plus une fois par minute, si la signature est fausse). */
@@ -149,6 +178,7 @@ public final class ActionListener implements Listener {
         long[] last = lastUse.computeIfAbsent(p.getUniqueId(), k -> new long[Trigger.values().length]);
         if (now - last[trigger.ordinal()] < DEBOUNCE_MS) return;
         last[trigger.ordinal()] = now;
+        if (refusesCommand(p, actions)) return;
 
         // Temps de recharge rangé dans les données du joueur : il survit à une déconnexion et à un redémarrage
         // (sinon se reconnecter suffirait à le contourner), et il est partagé par toutes les copies de l'item.
@@ -230,5 +260,6 @@ public final class ActionListener implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         lastUse.remove(e.getPlayer().getUniqueId());
         lastWarn.remove(e.getPlayer().getUniqueId());
+        lastRefusal.remove(e.getPlayer().getUniqueId());
     }
 }

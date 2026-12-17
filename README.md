@@ -39,13 +39,37 @@ Chaque niveau comprend le précédent.
 |---|---|---|
 | `itemcustomizer.utiliser` | tous | profiter des pouvoirs des items reçus |
 | `itemcustomizer.animateur` | op | ouvrir la bibliothèque, prendre et donner ses items, sauf ceux qui lancent des commandes |
-| `itemcustomizer.staff` | op | créer et modifier les items, éditions limitées, commandes dans les items |
+| `itemcustomizer.staff` | op | créer et modifier les items, éditions limitées, commandes dans les items (celles que `config.yml` permet) |
 | `itemcustomizer.admin` | op | supprimer de la bibliothèque, `reload` |
 
 Avec LuckPerms, par exemple : `/lp group <groupe> permission set itemcustomizer.animateur true`.
 
-> **Attention** : `itemcustomizer.staff` équivaut à un accès à la console, puisqu'il permet de créer un item qui lance
-> n'importe quelle commande. À réserver aux personnes de confiance.
+### Commandes lancées par les items
+
+Dans le menu « Actions » d'un item, « Commande console » ouvre une fenêtre où l'écrire, comme celle du bloc de commande. Un clic
+droit sur une commande déjà dans l'item la modifie.
+
+C'est la console qui les lance, donc elles marchent même pour un joueur qui n'en a pas la permission. Écrire `{joueur}` à la
+place du pseudo de celui qui utilise l'item : `give {joueur} diamond 3`, `spawn {joueur}`.
+
+Un item ne peut lancer que les commandes listées dans `config.yml`, une par ligne, juste leur nom. Au départ :
+
+```yaml
+commandes-permises:
+  - give
+  - effect
+  - xp
+  - spawn
+  - home
+  - warp
+```
+
+Pour en ajouter une : écrire son nom dans la liste, puis `/icustom reload`. Ça ne se fait pas en jeu, exprès : un compte de
+l'équipe volé ne peut pas s'en servir pour devenir opérateur.
+
+> **Attention** : n'ajouter que des commandes sans danger.
+> `op` est toujours refusée. Les autres commandes trop puissantes (`lp`, `execute`, `sudo`...) doivent être écrites en entier,
+> par exemple `lp user {joueur} parent addtemp vip 1d` : seule cette commande exacte est alors permise.
 
 ## Commandes
 
@@ -54,7 +78,7 @@ Avec LuckPerms, par exemple : `/lp group <groupe> permission set itemcustomizer.
 | `/icustom` | éditeur de l'item en main ; bibliothèque pour un animateur | animateur |
 | `/icustom biblio`, `/icustom liste` | bibliothèque en menu, liste des identifiants | animateur |
 | `/icustom prendre <id> [quantité]` | prendre un item | animateur |
-| `/icustom donner <joueur\|@a> <id> [quantité]` | donner un item, aussi depuis la console | animateur |
+| `/icustom donner <joueur\|@a> <id> [quantité]` | donner un item, aussi depuis la console | animateur (pour `@a`, aussi `minecraft.command.selector`) |
 | `/icustom info` | authenticité et protections de l'item en main | animateur |
 | `/icustom creer`, `/icustom nom`, `/icustom lore` | créer un item, changer son nom ou sa description | staff |
 | `/icustom sauver <id> [remplacer]` | enregistrer l'item en main | staff |
@@ -67,14 +91,15 @@ Avec LuckPerms, par exemple : `/lp group <groupe> permission set itemcustomizer.
 
 | Fichier | Contenu |
 |---|---|
-| `config.yml` | réglages, commentés dans le fichier |
+| `config.yml` | réglages et commandes permises aux items, commentés dans le fichier |
 | `creation.yml` | items proposés par « Créer un objet » |
 | `raretes.yml` | paliers de rareté |
 | `bibliotheque.yml` | items enregistrés |
 | `cle-actions.key` | **clé secrète** qui signe les pouvoirs et les certificats |
 
-`cle-actions.key` ne doit jamais être partagée ni publiée : avec elle, on peut fabriquer un item qui lance des commandes en
-console. Si elle est perdue, les pouvoirs des items existants ne fonctionnent plus. La sauvegarder avec `bibliotheque.yml`.
+`cle-actions.key` ne doit jamais être partagée ni publiée : avec elle, on peut fabriquer un item qui lance les commandes
+permises, ou une fausse récompense. Si elle est perdue, les pouvoirs des items existants ne fonctionnent plus. La sauvegarder
+avec `bibliotheque.yml`.
 
 ## Compiler
 

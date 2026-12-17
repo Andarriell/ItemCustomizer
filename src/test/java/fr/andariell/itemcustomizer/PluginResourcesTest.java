@@ -1,5 +1,6 @@
 package fr.andariell.itemcustomizer;
 
+import fr.andariell.itemcustomizer.action.AllowedCommands;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.permissions.Permission;
@@ -118,6 +119,57 @@ class PluginResourcesTest {
         assertEquals(List.of(), warnings);
         assertEquals(12000, s.weightMax());
         assertFalse(s.prefix().isBlank());
+        assertEquals(List.of("give", "effect", "xp", "spawn", "home", "warp"), s.commands().list());
+    }
+
+    /** Mise à jour : le config.yml d'un serveur reçoit les options nouvelles avec leur mode d'emploi, et garde les siennes. */
+    @Test
+    void newOptionsComeWithTheirExplanations() throws Exception {
+        YamlConfiguration defaults = new YamlConfiguration();
+        defaults.loadFromString(resource("config.yml"));
+        YamlConfiguration old = new YamlConfiguration();
+        // Une liste citée en commentaire n'est pas réglée : elle arrive quand même.
+        String before = "# À moi\nprefixe: perso\nlimites:\n  poids-max: 5000\nbrassage: true\n#commandes-permises:\n";
+        old.loadFromString(before);
+        List<String> added = ItemCustomizerPlugin.copyMissing(defaults, old, before);
+        assertTrue(added.contains(AllowedCommands.PATH) && added.contains("saisie.delai"), added.toString());
+        assertFalse(added.contains("prefixe") || added.contains("limites.poids-max"), added.toString());
+
+        String text = old.saveToString();
+        assertTrue(text.contains("# À moi") && text.contains("prefixe: perso") && text.contains("poids-max: 5000"), text);
+        assertTrue(text.contains("brassage: true") && text.contains("Une par ligne : juste son nom"), text);
+        assertTrue(text.contains("# Secondes laissées pour écrire"), text);
+        YamlConfiguration read = new YamlConfiguration();
+        read.loadFromString(text);
+        assertEquals(defaults.getStringList(AllowedCommands.PATH), read.getStringList(AllowedCommands.PATH));
+        assertEquals(List.of(), ItemCustomizerPlugin.copyMissing(defaults, read, text), "rien à ajouter au démarrage suivant");
+    }
+
+    /** Une liste vidée à la main (« commandes-permises: » et plus rien dessous) : rien n'est permis, le défaut ne revient pas. */
+    @Test
+    void emptiedCommandListStaysEmpty() throws Exception {
+        YamlConfiguration defaults = new YamlConfiguration();
+        defaults.loadFromString(resource("config.yml"));
+        for (String emptied : List.of("commandes-permises:\n", "commandes-permises:   # plus rien\n#  - give\n",
+                "commandes-permises: []\n", "\"commandes-permises\": ~\n")) {
+            YamlConfiguration cfg = new YamlConfiguration();
+            cfg.loadFromString(emptied);
+            cfg.setDefaults(defaults); // comme JavaPlugin#getConfig
+            List<String> added = ItemCustomizerPlugin.copyMissing(defaults, cfg, emptied);
+            assertFalse(added.contains(AllowedCommands.PATH), emptied);
+            assertEquals(List.of(), Settings.load(cfg, collecting(new ArrayList<>())).commands().list(), emptied);
+        }
+    }
+
+    /** Une liste écrite de travers n'autorise rien, au lieu de tout autoriser ou de planter. */
+    @Test
+    void unreadableCommandListAllowsNothing() {
+        YamlConfiguration cfg = new YamlConfiguration();
+        cfg.set(AllowedCommands.PATH, "give");
+        List<String> warnings = new ArrayList<>();
+        Settings s = Settings.load(cfg, collecting(warnings));
+        assertEquals(1, warnings.size());
+        assertEquals(List.of(), s.commands().list());
     }
 
     @Test

@@ -36,7 +36,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 public final class ItemCustomizerPlugin extends JavaPlugin {
 
@@ -86,7 +90,7 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         ActionSigner signer = ActionSigner.load(getDataFolder().toPath().resolve("cle-actions.key"), getLogger());
         ActionStore actionStore = new ActionStore(signer);
         libraryActions = new LibraryActions(library, msg, signer, actionStore, () -> settings.dateFormat());
-        actions = new ActionEditor(editor, actionStore, msg, getLogger());
+        actions = new ActionEditor(editor, actionStore, () -> settings.commands(), msg, getLogger());
 
         drafts = new Drafts();
         origins = new ItemOrigins(() -> settings.ignoredOrigins());
@@ -108,8 +112,8 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(chat, this);
         getServer().getPluginManager().registerEvents(drafts, this);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
-        getServer().getPluginManager().registerEvents(new ActionListener(actionStore, new ActionRunner(getLogger()),
-                msg, getLogger()), this);
+        getServer().getPluginManager().registerEvents(new ActionListener(actionStore,
+                new ActionRunner(() -> settings.commands(), getLogger()), () -> settings.commands(), msg, getLogger()), this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(actionStore), this);
         getServer().getPluginManager().registerEvents(new Souvenirs(actionStore, signer, () -> settings.dateFormat()),
                 this);
@@ -175,11 +179,12 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
     }
 
     /**
-     * Après une mise à jour du plugin, ajoute au config.yml du serveur les clés nouvelles, sans toucher aux valeurs
-     * (ni aux commentaires) déjà présentes.
+     * Après une mise à jour du plugin, ajoute à la fin du config.yml du serveur les clés nouvelles, avec leur mode
+     * d'emploi, sans toucher aux valeurs (ni aux commentaires) déjà présentes.
      */
     private void addMissingDefaults() {
-        if (!readable(new File(getDataFolder(), "config.yml"))) {
+        String text = readYaml(new File(getDataFolder(), "config.yml"));
+        if (text == null) {
             getLogger().severe("config.yml ne se lit pas : réglages d'origine utilisés, et fichier laissé tel quel. "
                     + "Corrige-le, puis /itemcustomizer reload.");
             return; // Bukkit le voit vide : le compléter écraserait tout ce que le serveur y a réglé
@@ -187,22 +192,51 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         FileConfiguration c = getConfig();
         Configuration defaults = c.getDefaults();
         if (defaults == null) return;
-        for (String key : defaults.getKeys(true)) {
-            if (!c.contains(key, true)) {
-                c.options().copyDefaults(true);
-                saveConfig();
-                getLogger().info("Nouvelles options ajoutées à config.yml.");
-                return;
-            }
-        }
+        List<String> added = copyMissing(defaults, c, text);
+        if (added.isEmpty()) return;
+        saveConfig();
+        getLogger().info("Nouvelles options ajoutées à config.yml : " + String.join(", ", added) + ".");
     }
 
-    private static boolean readable(File yaml) {
+    /**
+     * Copie une à une, et non par copyDefaults : Bukkit perdrait les commentaires des clés de premier niveau.
+     *
+     * @param text le fichier tel qu'il est écrit : Bukkit croit absente une clé laissée vide. Une liste vidée à la main
+     *             doit le rester, sinon l'admin qui retire toutes les commandes permises les verrait revenir.
+     */
+    static List<String> copyMissing(Configuration defaults, FileConfiguration c, String text) {
+        List<String> added = new ArrayList<>();
+        for (String key : defaults.getKeys(true)) {
+            if (c.contains(key, true)) continue;
+            if (defaults.isConfigurationSection(key)) {
+                c.createSection(key);
+            } else if (defaults.isList(key) && isWritten(text, key)) {
+                c.set(key, List.of());
+            } else {
+                c.set(key, defaults.get(key));
+                added.add(key);
+            }
+            List<String> comments = new ArrayList<>(defaults.getComments(key));
+            // null = ligne vide, pour détacher l'option de la précédente.
+            if (!key.contains(".") && !comments.isEmpty() && comments.getFirst() != null) comments.addFirst(null);
+            c.setComments(key, comments);
+        }
+        return added;
+    }
+
+    /** La clé de premier niveau est-elle dans le fichier, même sans valeur ? En commentaire, elle n'y est pas. */
+    private static boolean isWritten(String text, String key) {
+        return Pattern.compile("^[\"']?" + Pattern.quote(key) + "[\"']?\\s*:", Pattern.MULTILINE).matcher(text).find();
+    }
+
+    /** Contenu du fichier ; null s'il manque ou si ce n'est pas du YAML valide. */
+    private static String readYaml(File yaml) {
         try {
-            new YamlConfiguration().load(yaml);
-            return true;
+            String text = new String(Files.readAllBytes(yaml.toPath()), StandardCharsets.UTF_8);
+            new YamlConfiguration().loadFromString(text);
+            return text;
         } catch (IOException | InvalidConfigurationException e) {
-            return false;
+            return null;
         }
     }
 

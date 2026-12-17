@@ -1,7 +1,9 @@
 package fr.andariell.itemcustomizer.gui;
 
 import fr.andariell.itemcustomizer.ItemCustomizerPlugin;
+import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.action.ActionStore;
+import fr.andariell.itemcustomizer.action.AllowedCommands;
 import fr.andariell.itemcustomizer.action.ItemBehavior;
 import fr.andariell.itemcustomizer.action.ItemBehavior.Action;
 import fr.andariell.itemcustomizer.action.ItemBehavior.Trigger;
@@ -23,7 +25,11 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Actions de l'item : quand (clic droit ou gauche, en frappant, en éliminant, en mangeant) et quoi (message, son,
@@ -36,6 +42,10 @@ final class ActionsMenu extends EditorMenu {
     private static final int[] LIST_SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42};
     static final double MAX_COOLDOWN = 86_400;
     static final int MAX_USES = 10_000, MAX_PARTICLES = 200;
+    private static final int MAX_SHOWN_COMMANDS = 10;
+    /** Proposées dans la fenêtre de commande, parmi celles que le serveur permet. */
+    private static final List<String> COMMAND_EXAMPLES = List.of("give {joueur} diamond 3", "spawn {joueur}",
+            "effect give {joueur} speed 30", "xp add {joueur} 5 levels");
 
     ActionsMenu(ItemCustomizerPlugin plugin, EditTarget target) {
         super(plugin, target, "<dark_aqua><bold>Actions");
@@ -121,19 +131,12 @@ final class ActionsMenu extends EditorMenu {
             int index = i;
             button(LIST_SLOTS[i], actionIcon(a, i), c -> {
                 if (c.isShiftClick()) {
-                    change(cur -> {
-                        if (index >= cur.actions().size() || !cur.actions().get(index).equals(a)) return changed();
-                        List<Action> next = new ArrayList<>(cur.actions());
-                        next.remove(index);
-                        return cur.withActions(next);
-                    });
+                    change(editList(index, a, next -> next.remove(index)));
+                } else if (c.isRightClick() && a.type().command) {
+                    askCommand(a.trigger(), a.value(), null, cmd -> plugin.actions().change(target,
+                            editList(index, a, next -> next.set(index, new Action(a.trigger(), Type.COMMANDE, cmd)))), this::open);
                 } else if (c.isLeftClick() && index > 0) {
-                    change(cur -> {
-                        if (index >= cur.actions().size() || !cur.actions().get(index).equals(a)) return changed();
-                        List<Action> next = new ArrayList<>(cur.actions());
-                        next.add(index - 1, next.remove(index));
-                        return cur.withActions(next);
-                    });
+                    change(editList(index, a, next -> next.add(index - 1, next.remove(index))));
                 }
             });
         }
@@ -152,9 +155,17 @@ final class ActionsMenu extends EditorMenu {
                 "<gray>son nom (messages seulement).");
     }
 
-    private ItemBehavior changed() {
-        invalid("les actions de l'item ont changé entre-temps, recommence");
-        return null;
+    /** Modifie la liste des actions, si {@code a} y est toujours à la place où le menu l'a montrée. */
+    private Function<ItemBehavior, ItemBehavior> editList(int index, Action a, Consumer<List<Action>> edit) {
+        return cur -> {
+            if (index >= cur.actions().size() || !cur.actions().get(index).equals(a)) {
+                invalid("les actions de l'item ont changé entre-temps, recommence");
+                return null;
+            }
+            List<Action> next = new ArrayList<>(cur.actions());
+            edit.accept(next);
+            return cur.withActions(next);
+        };
     }
 
     private void change(Function<ItemBehavior, ItemBehavior> f) {
@@ -172,7 +183,7 @@ final class ActionsMenu extends EditorMenu {
         };
     }
 
-    private static ItemStack actionIcon(Action a, int i) {
+    private ItemStack actionIcon(Action a, int i) {
         Material icon = switch (a.type()) {
             case MESSAGE -> Material.OAK_SIGN;
             case SON -> Material.NOTE_BLOCK;
@@ -184,8 +195,16 @@ final class ActionsMenu extends EditorMenu {
         List<Component> lore = new ArrayList<>();
         lore.add(Msg.item("<aqua>" + a.trigger().label));
         lore.add(a.type() == Type.MESSAGE ? ItemText.parse(a.value()) : Msg.item("<white><v>", Msg.ph("v", a.value())));
+        if (!plugin.actions().allowed().allows(a)) {
+            boolean retired = a.type() == Type.COMMANDE_JOUEUR;
+            lore.add(Msg.item(retired ? "<red>Ce type de commande n'existe plus :" : "<red>Commande non permise sur ce serveur :"));
+            lore.add(Msg.item("<red>l'item ne fait rien à ce déclencheur."));
+            if (retired) lore.add(Msg.item("<gray>À refaire en « Commande console », avec {joueur}."));
+        }
         lore.add(Component.empty());
         if (i > 0) lore.add(Msg.item("<yellow>Clic gauche <gray>: monter d'un cran"));
+        if (a.type() == Type.COMMANDE) lore.add(Msg.item("<yellow>Clic droit <gray>: modifier la commande"));
+        if (a.type() == Type.COMMANDE_JOUEUR) lore.add(Msg.item("<yellow>Clic droit <gray>: refaire en commande console"));
         lore.add(Msg.item("<yellow>Maj + clic <gray>: retirer"));
         ItemStack it = Icons.of(icon, Msg.item("<gold>" + (i + 1) + ". " + typeName(a.type())), lore);
         return Icons.numbered(it, i + 1);
@@ -230,15 +249,32 @@ final class ActionsMenu extends EditorMenu {
                 "<gray>Effet de potion pour le joueur.", "", "<yellow>Clic : choisir"), Type.EFFET));
         options.add(new PickerMenu.Option<>(Icons.of(Material.FIREWORK_STAR, "<white>Particules",
                 "<gray>Autour du joueur.", "", "<yellow>Clic : choisir"), Type.PARTICULES));
-        options.add(new PickerMenu.Option<>(Icons.of(Material.COMMAND_BLOCK, "<white>Commande console",
-                "<gray>Exécutée par la console, avec tous",
-                "<gray>les droits. <white>{joueur}</white>, <white>{cible}</white>.",
-                "<dark_gray>La console note qui l'a écrite.", "", "<yellow>Clic : choisir"), Type.COMMANDE));
-        options.add(new PickerMenu.Option<>(Icons.of(Material.CHAIN_COMMAND_BLOCK, "<white>Commande du joueur",
-                "<gray>Exécutée par le joueur, avec ses", "<gray>propres permissions.", "", "<yellow>Clic : choisir"),
-                Type.COMMANDE_JOUEUR));
+        options.add(new PickerMenu.Option<>(commandIcon(), Type.COMMANDE));
         new PickerMenu<>(player, "<dark_aqua><bold>" + trigger.label + " : quoi ?", options,
                 type -> addAction(trigger, type), this::pickTrigger).open();
+    }
+
+    /** « Commande console », avec celles que ce serveur permet. */
+    private ItemStack commandIcon() {
+        List<Component> lore = new ArrayList<>();
+        lore.add(Msg.item("<gray>Marche pour tout le monde, même sans"));
+        lore.add(Msg.item("<gray>la permission de la commande."));
+        lore.add(Component.empty());
+        List<String> allowed = plugin.actions().allowed().list();
+        if (allowed.isEmpty()) {
+            lore.add(Msg.item("<red>Aucune n'est permise sur ce serveur."));
+        } else {
+            lore.add(Msg.item("<gray>Commandes permises :"));
+            for (String line : allowed.subList(0, Math.min(allowed.size(), MAX_SHOWN_COMMANDS))) {
+                lore.add(Msg.item("<white>  <cmd>", Msg.ph("cmd", line)));
+            }
+            if (allowed.size() > MAX_SHOWN_COMMANDS) {
+                lore.add(Msg.item("<dark_gray>  et " + (allowed.size() - MAX_SHOWN_COMMANDS) + " autre(s)"));
+            }
+            lore.add(Component.empty());
+            lore.add(Msg.item("<yellow>Clic : choisir"));
+        }
+        return Icons.of(Material.COMMAND_BLOCK, Msg.item("<white>" + typeName(Type.COMMANDE)), lore);
     }
 
     private void addAction(Trigger trigger, Type type) {
@@ -259,13 +295,62 @@ final class ActionsMenu extends EditorMenu {
             case EFFET -> Pickers.effect(player, effectType -> adjustEffect(effectType, true,
                     spec -> add(trigger, type, effect(effectType, spec), "")), this::open);
             case PARTICULES -> pickParticle(trigger);
-            case COMMANDE, COMMANDE_JOUEUR -> ask("<yellow>Écris la commande, sans « / » (ex. <white>give {joueur} diamond 3</white>).",
-                    null, text -> {
-                        String cmd = text.startsWith("/") ? text.substring(1) : text;
-                        add(trigger, type, cmd.isBlank() || cmd.length() > ItemBehavior.MAX_VALUE_LENGTH ? null : cmd,
-                                "commande vide ou trop longue");
-                    });
+            case COMMANDE -> askCommand(trigger, "", null, cmd -> add(trigger, type, cmd, ""), () -> pickType(trigger));
         }
+    }
+
+    /**
+     * Demande une commande dans une fenêtre (voir {@link CommandDialog}), rouverte avec la raison tant qu'elle est
+     * refusée. {@code apply} l'enregistre et renvoie true si c'est accepté ; {@code back} : suite après « Annuler ».
+     */
+    private void askCommand(Trigger trigger, String text, String problem, Predicate<String> apply, Runnable back) {
+        List<String> allowed = plugin.actions().allowed().list();
+        if (allowed.isEmpty()) {
+            plugin.actions().explainAllowed(player);
+            back.run();
+            return;
+        }
+        CommandDialog.open(plugin, player, Component.text(typeName(Type.COMMANDE) + " : " + trigger.label.toLowerCase(Locale.ROOT)),
+                commandHelp(trigger, allowed, problem), text, typed -> {
+            String why = null;
+            String cmd = typed == null ? null : typed.strip();
+            if (cmd != null) {
+                if (cmd.startsWith("/")) cmd = cmd.substring(1).strip();
+                if (cmd.isEmpty()) why = "la commande est vide";
+                else if (cmd.length() > ItemBehavior.MAX_VALUE_LENGTH) why = "la commande est trop longue";
+                else if (!apply.test(cmd)) why = plugin.actions().allowed().problem(new Action(trigger, Type.COMMANDE, cmd));
+            }
+            if (!available()) {
+                explainGone();
+            } else if (player.hasPermission(Perms.STAFF)) {
+                if (why != null) askCommand(trigger, cmd, why, apply, back);
+                else if (cmd == null) back.run();
+                else open();
+            }
+        });
+    }
+
+    /** Au-dessus du champ : la raison d'un refus, ce que ce serveur permet, et comment écrire la commande. */
+    private List<Component> commandHelp(Trigger trigger, List<String> allowed, String problem) {
+        List<Component> lines = new ArrayList<>();
+        if (problem != null) lines.add(Msg.parse("<red>Refusé : <why>.", Msg.ph("why", problem)));
+        // D'abord les simples noms, sur une ligne ; puis les commandes complètes, à recopier telles quelles.
+        String names = allowed.stream().filter(line -> !line.contains(" ")).collect(Collectors.joining(", "));
+        if (!names.isEmpty()) lines.add(Msg.parse("<yellow>Commandes permises : <white><names>", Msg.ph("names", names)));
+        allowed.stream().filter(line -> line.contains(" "))
+                .forEach(line -> lines.add(Msg.parse("<yellow>Permise telle quelle : <white><line>", Msg.ph("line", line))));
+        COMMAND_EXAMPLES.stream()
+                .filter(line -> plugin.actions().allowed().allows(new Action(trigger, Type.COMMANDE, line))).limit(2)
+                .forEach(line -> lines.add(Msg.parse("<yellow>Exemple : <white><line>", Msg.ph("line", line))));
+        lines.add(Msg.parse("<white><aqua>{joueur}</aqua> = celui qui utilise l'item. Sans lui, la console ne sait pas pour qui."));
+        if (trigger == Trigger.FRAPPE || trigger == Trigger.ELIMINATION) {
+            lines.add(Msg.parse("<white><aqua>{cible}</aqua> = le joueur ou la créature touchée."));
+        }
+        if (player.hasPermission(Perms.ADMIN)) {
+            lines.add(Msg.parse("<gray>Pour en permettre une autre : config.yml, " + AllowedCommands.PATH + ", puis "
+                    + plugin.msg().command() + " reload."));
+        }
+        return lines;
     }
 
     /** Ajoute l'action, ou explique ce qui est attendu si la saisie était invalide (valeur null). */

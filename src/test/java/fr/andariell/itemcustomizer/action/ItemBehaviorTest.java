@@ -77,4 +77,12 @@ class ItemBehaviorTest {
         assertTrue(none.plus(new Action(Trigger.FRAPPE, Type.COMMANDE, "give {joueur} diamond 1")).hasCommands());
         assertTrue(none.plus(new Action(Trigger.CONSOMMATION, Type.COMMANDE_JOUEUR, "spawn")).hasCommands());
     }
+
+    /** Type retiré en 0.26.0, mais présent dans des items signés avant : il doit rester lu, pour être signalé. */
+    @Test
+    void ancienneCommandeDuJoueurToujoursLue() {
+        ItemBehavior b = ItemBehavior.decode("itemcustomizer-actions v1\nid=ab\naction=commande-joueur spawn\n");
+        assertNotNull(b);
+        assertEquals(List.of(new Action(Type.COMMANDE_JOUEUR, "spawn")), b.actions());
+    }
 }

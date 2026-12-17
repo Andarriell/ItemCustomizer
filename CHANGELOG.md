@@ -6,6 +6,50 @@ Toutes les versions d'ItemCustomizer, de la plus récente à la première. Les c
 Les jars publiés sont dans les [releases](https://github.com/Andarriell/ItemCustomizer/releases). Les versions antérieures à
 la 0.23.2 ont servi aux essais et n'y sont pas.
 
+## 0.27.1 — 2026-12-17
+
+### Modifié
+- Fenêtre de commande : le décor s'assombrit derrière et les textes sont plus clairs, pour rester lisibles devant la neige ou
+  le ciel. C'est seulement à l'écran de celui qui écrit : il ne reçoit aucun effet.
+
+## 0.27.0 — 2026-12-17
+
+La 0.26.0 n'est jamais sortie : ses changements sont ici.
+
+### Ajouté
+- La commande d'un item s'écrit dans une fenêtre, comme celle du bloc de commande, et plus dans le chat : un champ, la liste des
+  commandes permises, « Terminé » et « Annuler ». Si la commande est refusée, la fenêtre se rouvre avec le texte et la raison.
+- Clic droit sur une commande déjà dans l'item : la modifier, sans la retirer ni la réécrire.
+
+### Retiré
+- L'action « Commande du joueur », lancée avec ses propres permissions. Il ne reste que « Commande console », qui marche pour
+  tout le monde. Comme c'est la console qui la lance, il faut dire pour qui : `spawn {joueur}`, et non `spawn`.
+
+**En mettant à jour** : un item qui a déjà une « Commande du joueur » ne fait plus rien à ce déclencheur, sans être usé ni
+consommé. Le menu des actions et `/icustom info` le signalent ; un clic droit sur l'action la refait en « Commande console ».
+
+## 0.25.0 — 2026-12-17
+
+### Sécurité
+- Un item ne peut plus lancer n'importe quelle commande, seulement celles de la liste `commandes-permises` de `config.yml` :
+  `give`, `effect`, `xp`, `spawn`, `home` et `warp` au départ. Avant, un compte avec `itemcustomizer.staff` pouvait créer un
+  item qui le rendait opérateur, ou en piéger un pour un admin.
+- La liste ne se change que dans le fichier, pas en jeu. `op` est toujours refusée ; les commandes trop puissantes (`lp`,
+  `execute`, `sudo`...) doivent y être écrites en entier.
+- La console note qui a essayé de mettre une commande non permise dans un item.
+
+### Ajouté
+- Le menu des actions montre les commandes permises, et signale celles d'un item qui ne le sont plus. `/icustom info` aussi.
+
+### Corrigé
+- Avec CMI, une action `effect give ...` ne faisait rien : CMI remplace `/effect` par le sien. C'est maintenant celui de
+  Minecraft qui est lancé.
+- Une option ajoutée à `config.yml` par une mise à jour arrivait sans ses explications.
+
+**En mettant à jour** : les items déjà créés sont concernés. Si l'un d'eux lance une commande absente de la liste, il ne fait
+plus rien à ce clic, sans être usé ni consommé, et la console dit laquelle. Pour la permettre : ajouter son nom à
+`commandes-permises`, puis `/icustom reload`.
+
 ## 0.24.0 — 2026-12-17
 
 ### Modifié

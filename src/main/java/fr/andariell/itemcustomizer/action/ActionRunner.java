@@ -17,6 +17,7 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -26,13 +27,18 @@ import java.util.logging.Logger;
  * <p>
  * Variables : {joueur} = pseudo ; {cible} = pseudo de la cible si c'est un joueur, sinon son UUID (utilisable comme
  * sélecteur dans une commande) ; {cible_nom} = nom affiché de la cible, dans les messages seulement : un nom de
- * créature est choisi librement (étiquette, enclume) et ne doit jamais finir dans une commande console.
+ * créature est choisi librement (étiquette, enclume) et ne doit jamais finir dans une commande.
+ * <p>
+ * Une commande ne part que si config.yml la permet encore (voir {@link AllowedCommands}), même signée : la liste a pu
+ * être réduite depuis la création de l'item.
  */
 public final class ActionRunner {
 
+    private final Supplier<AllowedCommands> allowed;
     private final Logger log;
 
-    public ActionRunner(Logger log) {
+    public ActionRunner(Supplier<AllowedCommands> allowed, Logger log) {
+        this.allowed = allowed;
         this.log = log;
     }
 
@@ -41,7 +47,9 @@ public final class ActionRunner {
         String cible = target == null ? "" : target instanceof Player tp ? tp.getName() : target.getUniqueId().toString();
         for (ItemBehavior.Action a : actions) {
             try {
-                String value = a.value().replace("{joueur}", p.getName()).replace("{cible}", cible);
+                if (!allowed.get().allows(a)) throw new IllegalArgumentException("commande non permise par config.yml");
+                String value = a.type().command ? AllowedCommands.resolve(a.value(), p.getName(), cible)
+                        : a.value().replace("{joueur}", p.getName()).replace("{cible}", cible);
                 if (a.type() == ItemBehavior.Type.MESSAGE) {
                     String name = target == null ? "" : PlainTextComponentSerializer.plainText().serialize(target.name());
                     value = value.replace("{cible_nom}", Msg.escape(name));
@@ -85,11 +93,11 @@ public final class ActionRunner {
                 p.getWorld().spawnParticle(particle, at, count, 0.4, 0.6, 0.4, 0.02);
             }
             case COMMANDE -> {
-                // Trace de chaque commande console : elle a les pleins pouvoirs, l'admin doit pouvoir vérifier.
+                // Trace de chaque commande console : l'admin doit pouvoir vérifier ce que font les items.
                 log.info(p.getName() + " a utilisé un item (" + a.trigger().code + ") → commande console : " + value);
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), value);
             }
-            case COMMANDE_JOUEUR -> p.performCommand(value);
+            case COMMANDE_JOUEUR -> throw new IllegalStateException("type retiré"); // déjà refusé par AllowedCommands
         }
     }
 }

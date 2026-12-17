@@ -18,8 +18,8 @@ public final class Perms {
      */
     public static final String ANIMATEUR = "itemcustomizer.animateur";
     /**
-     * Créer et modifier : items, bibliothèque, éditions limitées, recettes. Y compris les commandes console dans les
-     * items, ce qui équivaut à un accès console : pour des personnes de confiance.
+     * Créer et modifier : items, bibliothèque, éditions limitées, recettes. Y compris les commandes dans les items,
+     * parmi celles que config.yml permet (AllowedCommands) : cette liste ne se change pas en jeu.
      */
     public static final String STAFF = "itemcustomizer.staff";
     /** Ce qui ne se rattrape pas, ou touche tout le plugin : supprimer de la bibliothèque, /ic reload. */

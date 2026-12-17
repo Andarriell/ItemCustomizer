@@ -33,7 +33,7 @@ permissions:
     children:
       itemcustomizer.utiliser: true
   itemcustomizer.staff:
-    description: "Équipe de confiance : créer et modifier les items, les enregistrer, les éditions limitées, et les commandes dans les actions des items. ATTENTION, ces commandes équivalent à un accès console"
+    description: "Équipe de confiance : créer et modifier les items, les enregistrer, les éditions limitées, et les commandes dans les actions des items, parmi celles que config.yml permet"
     default: op
     children:
       itemcustomizer.animateur: true

@@ -1,5 +1,6 @@
 package fr.andariell.itemcustomizer;
 
+import fr.andariell.itemcustomizer.action.AllowedCommands;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.time.DateTimeException;
@@ -17,7 +18,8 @@ import java.util.regex.Pattern;
  * avertissement en console, au lieu de casser le plugin ou d'autoriser des items démesurés.
  */
 public record Settings(String prefix, int weightMax, int inputSeconds,
-                       DateTimeFormatter dateFormat, Set<String> ignoredOrigins, boolean brewing) {
+                       DateTimeFormatter dateFormat, Set<String> ignoredOrigins, AllowedCommands commands,
+                       boolean brewing) {
 
     /** Format de {date} dans les items donnés, si celui de config.yml est invalide. */
     public static final String DEFAULT_DATE = "dd/MM/yyyy";
@@ -34,6 +36,7 @@ public record Settings(String prefix, int weightMax, int inputSeconds,
                 clamp(c, "saisie.delai", 60, 10, 600, log),
                 dateFormat(c.getString("dons.format-date", DEFAULT_DATE), log),
                 namespaces(c.getStringList("origines.ignorer"), log),
+                AllowedCommands.of(commands(c, log), log),
                 brewing(c, log));
     }
 
@@ -47,6 +50,16 @@ public record Settings(String prefix, int weightMax, int inputSeconds,
             log.warning(BREWING + " = " + c.get(BREWING) + " : écrire true ou false. Éteint en attendant.");
         }
         return c.getBoolean(BREWING, false);
+    }
+
+    /** Liste de commandes permises ; illisible, elle est vide : rien n'est permis plutôt que tout. */
+    private static List<String> commands(FileConfiguration c, Logger log) {
+        String path = AllowedCommands.PATH;
+        if (c.contains(path) && !c.isList(path)) {
+            log.warning(path + " doit être une liste, une commande par ligne après un tiret : aucune n'est permise en attendant.");
+            return List.of();
+        }
+        return c.getStringList(path);
     }
 
     /** origines.ignorer : espaces de noms valides, en minuscules ; une entrée invalide est signalée puis ignorée. */

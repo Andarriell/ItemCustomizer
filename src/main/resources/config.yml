@@ -10,9 +10,23 @@ limites:
   # très chargés peut dépasser la taille maximale d'un paquet et empêcher les joueurs de charger le chunk.
   poids-max: 12000
 
+# Commandes que les items ont le droit de lancer. Une par ligne : juste son nom. Toutes les autres sont refusées.
+#  - Pour en ajouter une : écrire son nom ici, puis /itemcustomizer reload. Ça ne se fait pas en jeu, exprès : un compte de
+#    l'équipe volé ne peut pas s'ajouter une commande.
+#  - N'ajouter que des commandes sans danger : un item peut les lancer pour un joueur qui n'en a pas la permission.
+#  - op est toujours refusée. Les autres commandes trop puissantes (lp, execute, sudo...) demandent la commande complète, par
+#    exemple pour un grade d'un jour :   - lp user {joueur} parent addtemp vip 1d
+commandes-permises:
+  - give
+  - effect
+  - xp
+  - spawn
+  - home
+  - warp
+
 # Pouvoirs des items (actions, protections, effets passifs) et certificats des récompenses : ils sont signés avec la
 # clé secrète plugins/ItemCustomizer/cle-actions.key, créée au premier démarrage. Sans elle, un joueur en créatif
-# pourrait fabriquer un item qui fait exécuter n'importe quelle commande à la console, ou une fausse récompense.
+# pourrait fabriquer un item à pouvoirs, ou une fausse récompense.
 #  - Ne la partagez jamais (pas de capture d'écran, pas de dépôt public).
 #  - Si vous la perdez ou la supprimez, les pouvoirs des items existants cessent de fonctionner et leurs
 #    certificats ne sont plus reconnus.

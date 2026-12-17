@@ -36,9 +36,12 @@ public record ItemBehavior(String id, double cooldown, int maxUses, boolean bloc
 
     public enum Type {
         MESSAGE("message", false), SON("son", false), EFFET("effet", false), PARTICULES("particules", false),
-        /** Exécutée par la console : équivaut à un accès console pour qui peut la créer. */
+        /** Exécutée par la console, si config.yml la permet (voir AllowedCommands). */
         COMMANDE("commande", true),
-        /** Exécutée par le joueur, avec ses propres permissions. */
+        /**
+         * Lancée par le joueur lui-même. Retirée en 0.26.0 : ni proposée, ni lancée. Toujours lue, sinon un ancien item
+         * l'oublierait sans rien dire et serait usé pour rien.
+         */
         COMMANDE_JOUEUR("commande-joueur", true);
 
         public final String code;

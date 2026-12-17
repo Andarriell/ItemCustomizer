@@ -230,6 +230,10 @@ final class IcCommand implements TabExecutor {
             }
             if (!b.passives().isEmpty()) p.sendMessage(Msg.parse("<gray>Effets passifs : <white>" + b.passives().size()));
             if (!b.actions().isEmpty()) actionsInfo(p, item, b);
+            for (ItemBehavior.Action a : plugin.actions().allowed().refused(b.actions())) {
+                p.sendMessage(Msg.parse("<red>" + a.trigger().label + " : ne fait rien, <why>.",
+                        Msg.ph("why", plugin.actions().allowed().problem(a))));
+            }
             if (!p.hasPermission(Perms.UTILISER)) {
                 p.sendMessage(Msg.parse("<red>Il te manque la permission <white>" + Perms.UTILISER
                         + "</white> : ses pouvoirs ne marchent pas pour toi."));
