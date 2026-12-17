@@ -132,6 +132,9 @@ final class BrewIcons {
 
     /** « Vitesse II, 30 s » ; le texte brut s'il est illisible. */
     static Component effect(String raw) {
+        if (BrewEffect.reversed(raw) != null) {
+            return Msg.item("<red><raw> (à l'envers : ouvre-le et valide pour corriger)", Msg.ph("raw", raw));
+        }
         BrewEffect e = BrewEffect.read(raw);
         PotionEffectType type = e == null ? null : effectType(e.type());
         if (type == null) return Msg.item("<red><raw> (illisible)", Msg.ph("raw", raw));

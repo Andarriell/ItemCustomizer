@@ -111,9 +111,10 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         passives = new PassiveEffects(actionStore);
         getServer().getPluginManager().registerEvents(passives, this);
         getServer().getScheduler().runTaskTimer(this, passives::tick, 1, 1);
-        PluginCommand pc = getCommand("itemcustomizer");
-        if (pc != null) {
-            IcCommand cmd = new IcCommand(this);
+        IcCommand cmd = new IcCommand(this);
+        for (String name : List.of("itemcustomizer", "ic")) {
+            PluginCommand pc = getCommand(name);
+            if (pc == null) continue;
             pc.setExecutor(cmd);
             pc.setTabCompleter(cmd);
         }

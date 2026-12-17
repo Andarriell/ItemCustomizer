@@ -23,13 +23,13 @@ saisie:
   # messages partent de nouveau dans le chat normalement.
   delai: 60
 
-# Items donnés depuis la bibliothèque (/ic donner, /ic prendre, menu) : dans leur nom et leur description,
+# Items donnés depuis la bibliothèque (/icustom donner, /icustom prendre, menu) : dans leur nom et leur description,
 # {joueur}, {date}, {numero} et {max} sont remplacés au moment du don (« Remportée par {joueur} le {date} »).
 dons:
   # Format de {date} (dd = jour, MM = mois, yyyy = année, HH:mm = heure ; ex. "dd/MM/yyyy" ou "d MMMM yyyy").
   format-date: "dd/MM/yyyy"
 
-# Plugin d'origine des items (bibliothèque rangée par plugin, éditeur, /ic info) : il est reconnu aux données que
+# Plugin d'origine des items (bibliothèque rangée par plugin, éditeur, /icustom info) : il est reconnu aux données que
 # chaque plugin pose sur ses items (ex. « brewery » pour les boissons de Brewery / TheBrewingProject).
 origines:
   # Espaces de noms à ne jamais prendre pour une origine : ceux d'un plugin qui marque TOUS les items qui passent

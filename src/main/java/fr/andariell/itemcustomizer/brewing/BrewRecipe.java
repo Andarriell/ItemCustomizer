@@ -285,6 +285,11 @@ public final class BrewRecipe {
             out.add("Valeur illisible : potion-attributes.item-model");
         }
         for (Graded g : lines(EFFECTS)) {
+            BrewEffect fixed = BrewEffect.reversed(g.text());
+            if (fixed != null) {
+                out.add("Effet à l'envers, la boisson planterait : " + g.text() + " au lieu de " + fixed.raw());
+                continue;
+            }
             BrewEffect e = BrewEffect.read(g.text());
             if (e == null || !known.effect().test(e.type())) out.add("Effet illisible ou inconnu : " + g.text());
         }

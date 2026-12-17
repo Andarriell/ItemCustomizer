@@ -12,17 +12,23 @@ commands:
   itemcustomizer:
     description: "Personnaliser un item (menu, création, nom, description, bibliothèque, dons, authenticité...)"
     usage: "/<command> [aide]"
-    aliases: [ic, icustom]
+    aliases: [icustom]
     # Sans cette permission, la commande n'existe pas pour le joueur (ni aide, ni complétion).
+    permission: itemcustomizer.animateur
+  # La même, à part et non en alias : CMI remplace la complétion de /ic peu après le démarrage, et un alias partage la
+  # sienne avec la commande (/icustom ne proposerait plus rien).
+  ic:
+    description: "Raccourci de /icustom, sauf avec CMI qui le garde pour lui"
+    usage: "/<command> [aide]"
     permission: itemcustomizer.animateur
 
 permissions:
   itemcustomizer.utiliser:
-    description: "Joueurs : profiter des pouvoirs des items reçus (actions et effets passifs). Ne donne aucun accès à /ic"
+    description: "Joueurs : profiter des pouvoirs des items reçus (actions et effets passifs). Ne donne aucun accès à /icustom"
     default: true
   # Chaque niveau comprend le précédent.
   itemcustomizer.animateur:
-    description: "Nouveaux animateurs : ouvrir la bibliothèque, prendre et donner ses items (sauf ceux qui lancent des commandes), /ic info"
+    description: "Nouveaux animateurs : ouvrir la bibliothèque, prendre et donner ses items (sauf ceux qui lancent des commandes), /icustom info"
     default: op
     children:
       itemcustomizer.utiliser: true
@@ -32,7 +38,7 @@ permissions:
     children:
       itemcustomizer.animateur: true
   itemcustomizer.admin:
-    description: "Admins : itemcustomizer.staff, plus supprimer de la bibliothèque (définitif) et /ic reload"
+    description: "Admins : itemcustomizer.staff, plus supprimer de la bibliothèque (définitif) et /icustom reload"
     default: op
     children:
       itemcustomizer.staff: true

@@ -49,7 +49,8 @@ final class RecipeEffectsMenu extends RecipeLinesMenu {
     }
 
     private void adjustEffect(int index, Graded line, Runnable onBack) {
-        BrewEffect e = BrewEffect.read(line.text());
+        BrewEffect read = BrewEffect.read(line.text());
+        BrewEffect e = read != null ? read : BrewEffect.reversed(line.text()); // à l'envers : proposé à l'endroit
         if (e == null) {
             plugin.msg().send(player, "<red>Cet effet ne se lit pas : <gray>supprime-le, puis ajoute-le à nouveau.");
             return;

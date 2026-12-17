@@ -9,6 +9,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
+import java.awt.GraphicsEnvironment;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,10 +49,25 @@ final class StartupBanner {
                 "▄▀▀▀▀ █   █ ▄▀▀▀▀ ▀▀▀▀▀ ▄▀▀▀▄ █▀▀█▀▀▄ █ ▀▀▀█▀ ▀▀▀▀▀ ▀▀▀▀▄",
                 "█     █   █  ▀▀▀▄   █   █   █ █  █  █ █  ▄▀   ▀▀▀▀  █▀▀█",
                 " ▀▀▀▀  ▀▀▀  ▀▀▀▀    ▀    ▀▀▀  ▀  ▀  ▀ ▀ ▀▀▀▀▀ ▀▀▀▀▀ ▀   ▀"), "·");
-        /** Pour une console qui ne connaît pas ces traits : elle afficherait un cadre de points d'interrogation. */
-        static final Frame PLAIN = new Frame('+', '+', '+', '+', '+', '+', '-', '|', List.of("ItemCustomizer"), "-");
+        /**
+         * Caractères ordinaires, pour deux cas : une console qui ne connaît pas les traits (elle afficherait des points
+         * d'interrogation), et la fenêtre de Paper, dont la police leur donne une autre largeur qu'aux lettres.
+         */
+        static final Frame PLAIN = new Frame('+', '+', '+', '+', '+', '+', '-', '|', List.of(
+                "# ##### ##### ######",
+                "#             #  #  #",
+                "#   #   ####  #  #  #",
+                "#   #         #  #  #",
+                "#   #   ##### #  #  #",
+                "",
+                " #### #   #  #### #####  ###  ######  # ##### ##### ####",
+                "#     #   # #           #   # #  #  # #    #            #",
+                "#     #   #  ###    #   #   # #  #  # #   #   ####  ####",
+                "#     #   #     #   #   #   # #  #  # #  #          #  #",
+                " ####  ###  ####    #    ###  #  #  # # ##### ##### #   #"), "-");
 
-        static Frame forConsole(String charset) {
+        static Frame forConsole(String charset, boolean window) {
+            if (window) return PLAIN;
             try {
                 String drawn = "┌┐├┤└┘─│·" + String.join("", LINES.logo);
                 return charset == null || Charset.forName(charset).newEncoder().canEncode(drawn) ? LINES : PLAIN;
@@ -73,10 +89,19 @@ final class StartupBanner {
     /** À appeler une fois tous les plugins démarrés : la commande affichée et les intégrations sont alors sûres. */
     static void print(ItemCustomizerPlugin plugin) {
         PluginMeta meta = plugin.getPluginMeta();
-        Frame frame = Frame.forConsole(System.getProperty("stdout.encoding"));
+        Frame frame = Frame.forConsole(System.getProperty("stdout.encoding"), hasWindow());
         // Par la console et non par le logger : « [ItemCustomizer] » devant chaque ligne élargirait le cadre pour rien.
         draw(frame, meta.getVersion(), String.join(", ", meta.getAuthors()), meta.getWebsite(), rows(plugin))
                 .forEach(Bukkit.getConsoleSender()::sendMessage);
+    }
+
+    /** La fenêtre de Paper est-elle ouverte ? C'est le cas sans « --nogui », par exemple lancé par un double-clic. */
+    private static boolean hasWindow() {
+        try {
+            return !GraphicsEnvironment.isHeadless() && java.awt.Frame.getFrames().length > 0;
+        } catch (LinkageError e) {
+            return false; // Java installé sans interface graphique
+        }
     }
 
     /** Les mêmes informations en une ligne, pour /ic reload. */
@@ -104,7 +129,7 @@ final class StartupBanner {
                 : new Row("Pouvoirs des items", "désactivés, clé illisible", Tone.BAD));
         rows.add(integration("TheBrewingProject", plugin.integrations().brewery() != null));
         rows.add(integration("BreweryRecipes", plugin.integrations().papers() != null));
-        rows.add(new Row("Commande", CommandName.describe(plugin), Tone.PLAIN));
+        rows.add(new Row("Commande", plugin.msg().command(), Tone.PLAIN));
         return rows;
     }
 
@@ -124,10 +149,10 @@ final class StartupBanner {
     static List<Component> draw(Frame f, String version, String authors, String website, List<Row> rows) {
         List<Component> head = new ArrayList<>();
         head.add(Component.empty());
-        int row = 0;
-        for (String line : f.logo()) {
-            row = line.isEmpty() ? 0 : row + 1; // ligne vide entre deux mots : le dégradé recommence
-            head.add(Component.text(line, NEON.get(Math.clamp(row - 1, 0, NEON.size() - 1))));
+        int height = f.logo().indexOf(""); // les deux mots ont la même hauteur, séparés par une ligne vide
+        for (int i = 0; i < f.logo().size(); i++) {
+            int row = i % (height + 1); // le dégradé recommence à chaque mot
+            head.add(Component.text(f.logo().get(i), NEON.get(Math.min(row * NEON.size() / height, NEON.size() - 1))));
         }
         head.add(Component.empty());
         head.add(Component.text("Version " + version, NamedTextColor.WHITE)

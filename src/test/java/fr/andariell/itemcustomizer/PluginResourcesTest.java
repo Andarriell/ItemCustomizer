@@ -59,10 +59,11 @@ class PluginResourcesTest {
         assertFalse(pdf.getVersion().contains("${"), "version non remplacée par le build : " + pdf.getVersion());
         Class<?> main = Class.forName(pdf.getMain(), false, getClass().getClassLoader());
         assertTrue(JavaPlugin.class.isAssignableFrom(main), pdf.getMain() + " n'hérite pas de JavaPlugin");
-        assertTrue(pdf.getCommands().containsKey("itemcustomizer"), "commande non déclarée (getCommand renverrait null)");
-
-        // Sans cette ligne, /ic s'ouvrirait à tout le monde.
-        assertEquals(Perms.ANIMATEUR, pdf.getCommands().get("itemcustomizer").get("permission"));
+        assertEquals(Set.of("itemcustomizer", "ic"), pdf.getCommands().keySet());
+        // /ic doit rester une commande à part : en alias, CMI couperait aussi la complétion de /icustom.
+        assertEquals(List.of("icustom"), pdf.getCommands().get("itemcustomizer").get("aliases"));
+        // Sans permission, la commande s'ouvrirait à tout le monde.
+        pdf.getCommands().forEach((name, c) -> assertEquals(Perms.ANIMATEUR, c.get("permission"), name));
 
         // Celles du code et celles de plugin.yml : les mêmes. Une permission non déclarée n'aurait pas son défaut, une
         // permission déclarée pour rien ferait croire qu'elle protège quelque chose.

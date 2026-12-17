@@ -14,8 +14,7 @@ class CommandNameTest {
 
     @Test
     void shortestNameThatIsStillOurs() {
-        assertEquals("ic", pick("ic", "icustom", "itemcustomizer"));
-        assertEquals("icustom", pick("icustom", "itemcustomizer"), "/ic pris par CMI");
+        assertEquals("icustom", pick("ic", "icustom", "itemcustomizer"), "/ic jamais proposé : CMI l'attrape");
         assertEquals("itemcustomizer", pick("itemcustomizer"));
         assertEquals("itemcustomizer:itemcustomizer", pick());
     }

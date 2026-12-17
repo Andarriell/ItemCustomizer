@@ -102,6 +102,12 @@ class BrewRecipeTest {
         assertEquals("instant_health/1", new BrewEffect("instant_health", 1, 1, 0, 0).raw());
         assertEquals("speed/0/30-60", new BrewEffect("speed", 0, 0, 30, 60).raw());
         assertNull(BrewEffect.read("speed/2-1/5"));
+        // Vu dans de vraies recettes : chargées par TheBrewingProject, mais la boisson plante quand on la boit.
+        assertEquals("poison/0-1/0-20", BrewEffect.reversed("poison/1-0/20-0").raw());
+        assertEquals("poison/1-3/5-20", BrewEffect.reversed("poison/3-1/20-5").raw());
+        assertEquals("speed/1-2/5", BrewEffect.reversed("speed/2-1/5").raw());
+        assertNull(BrewEffect.reversed("speed/0-1/30-60"), "déjà à l'endroit");
+        assertNull(BrewEffect.reversed("speed/x"));
         assertNull(BrewEffect.read("speed/x"));
     }
 

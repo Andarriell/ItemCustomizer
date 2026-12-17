@@ -16,7 +16,7 @@ class StartupBannerTest {
 
     private static final List<Row> ROWS = List.of(
             new Row("Bibliothèque", "3 items", Tone.PLAIN),
-            new Row("Commande", "/icustom (/ic est pris par CMI)", Tone.PLAIN));
+            new Row("Commande", "/icustom", Tone.PLAIN));
 
     private static List<String> draw(Frame frame, List<Row> rows) {
         return StartupBanner.draw(frame, "1.2.3", "Andariell", "https://exemple.fr", rows).stream()
@@ -41,18 +41,19 @@ class StartupBannerTest {
         String text = String.join("\n", draw(Frame.LINES, ROWS));
         assertTrue(text.contains("Version 1.2.3 · par Andariell"), text);
         assertTrue(text.contains("Bibliothèque   3 items"), text);
-        assertTrue(text.contains("Commande       /icustom (/ic est pris par CMI)"), text);
+        assertTrue(text.contains("Commande       /icustom"), text);
     }
 
     @Test
     void plainFrameWhenTheConsoleCannotDrawLines() {
-        assertSame(Frame.LINES, Frame.forConsole("UTF-8"));
-        assertSame(Frame.LINES, Frame.forConsole("cp850"), "console Windows française");
-        assertSame(Frame.LINES, Frame.forConsole("cp437"));
-        assertSame(Frame.LINES, Frame.forConsole(null));
-        assertSame(Frame.PLAIN, Frame.forConsole("windows-1252"));
-        assertSame(Frame.PLAIN, Frame.forConsole("US-ASCII"), "Linux sans langue réglée");
-        assertSame(Frame.PLAIN, Frame.forConsole("n'existe pas"));
+        assertSame(Frame.LINES, Frame.forConsole("UTF-8", false));
+        assertSame(Frame.LINES, Frame.forConsole("cp850", false), "console Windows française");
+        assertSame(Frame.LINES, Frame.forConsole("cp437", false));
+        assertSame(Frame.LINES, Frame.forConsole(null, false));
+        assertSame(Frame.PLAIN, Frame.forConsole("windows-1252", false));
+        assertSame(Frame.PLAIN, Frame.forConsole("US-ASCII", false), "Linux sans langue réglée");
+        assertSame(Frame.PLAIN, Frame.forConsole("n'existe pas", false));
+        assertSame(Frame.PLAIN, Frame.forConsole("UTF-8", true), "fenêtre de Paper : police à largeurs inégales");
         // Le cadre de secours ne doit lui-même contenir que des caractères que toute console connaît.
         String plain = String.join("", StartupBanner.draw(Frame.PLAIN, "1", "A", "site", List.of()).stream()
                 .map(StartupBanner::plain).toList());
