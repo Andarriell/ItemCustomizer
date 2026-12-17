@@ -82,3 +82,9 @@ Il faut un JDK 25.
 ```
 
 Le jar sort dans `build/libs/`. Sous Windows : `gradlew.bat build`.
+
+## Licence
+
+[MIT](LICENSE) : réutilisation et modification libres, en gardant le nom de l'auteur.
+
+`src/test/resources/brewing/recipes.yml` vient de TheBrewingProject (MIT aussi), sa licence est à côté.
