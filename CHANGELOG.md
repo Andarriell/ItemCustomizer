@@ -6,6 +6,23 @@ Toutes les versions d'ItemCustomizer, de la plus récente à la première. Les c
 Les jars publiés sont dans les [releases](https://github.com/Andarriell/ItemCustomizer/releases). Les versions antérieures à
 la 0.23.2 ont servi aux essais et n'y sont pas.
 
+## 0.24.0 — 2026-12-17
+
+### Modifié
+- L'éditeur de recettes de TheBrewingProject, les ingrédients de brassage et les indices de BreweryRecipes ne font plus partie
+  de la version partagée : ils ne sont plus proposés dans les menus ni les commandes. Ils restent réservés au serveur pour
+  lequel ils ont été écrits.
+- Les items des autres plugins sont toujours pris en charge : boissons de TheBrewingProject dans « Créer un objet », plugin
+  d'origine, boissons scellées, bouteille souvenir, protection contre le tonneau et l'alambic.
+
+### Corrigé
+- Une faute de frappe dans `config.yml` le faisait remplacer par les réglages d'origine au démarrage suivant. Il est
+  maintenant laissé tel quel, avec une erreur dans la console.
+
+**En mettant à jour** : les recettes déjà faites restent dans TheBrewingProject et continuent de marcher. Une recette encore
+« en test » reste réservée à l'équipe ; pour l'ouvrir aux joueurs, la retirer de `recettes-en-test.yml`, puis
+`/icustom reload`.
+
 ## 0.23.4 — 2026-12-17
 
 ### Corrigé

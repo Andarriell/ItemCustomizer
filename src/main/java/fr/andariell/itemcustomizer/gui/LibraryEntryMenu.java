@@ -131,7 +131,7 @@ final class LibraryEntryMenu implements Menu {
                 e.limit() > 0 ? "<gray>Limitée à <white>" + e.limit() + "</white> exemplaire(s)" : "<gray>Illimitée",
                 "<gray>Déjà distribués : <white>" + e.distributed(), "", "<yellow>Clic : régler"));
         List<String> recipes = plugin.integrations().recipesUsing(id);
-        if (plugin.integrations().ingredients().declared()) inv.setItem(BREWING, brewingButton(e, recipes));
+        if (brewingOffered()) inv.setItem(BREWING, brewingButton(e, recipes));
         inv.setItem(DELETE, Icons.of(Material.LAVA_BUCKET, "<red><bold>Supprimer",
                 "<gray>Retire l'item de la bibliothèque.",
                 "<dark_gray>Les exemplaires donnés restent",
@@ -153,6 +153,10 @@ final class LibraryEntryMenu implements Menu {
     /** Ce qu'il reste à distribuer, pour les cases qui en prennent un exemplaire. */
     static String stock(ItemLibrary.Entry e) {
         return e.limit() > 0 ? "<gray>Reste : <white>" + e.remaining() + "/" + e.limit() : "<gray>Édition illimitée";
+    }
+
+    private boolean brewingOffered() {
+        return plugin.integrations().brewingOffered() && plugin.integrations().ingredients().declared();
     }
 
     /** Bouton « Ingrédient de brassage » : l'état, le nom à écrire dans une recette et celles qui l'utilisent. */
@@ -202,7 +206,7 @@ final class LibraryEntryMenu implements Menu {
     }
 
     private void brewing(ItemLibrary.Entry e, ClickType click) {
-        if (!plugin.integrations().ingredients().declared()) return;
+        if (!brewingOffered()) return;
         if (click.isRightClick()) {
             if (!e.ingredient()) return;
             String key = BrewingIngredients.key(id);

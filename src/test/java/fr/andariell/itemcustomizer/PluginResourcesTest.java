@@ -86,6 +86,24 @@ class PluginResourcesTest {
         assertEquals(Map.of(), declared.get(Perms.UTILISER).getChildren());
     }
 
+    /** L'éditeur de recettes est réservé au serveur d'origine : la version partagée ne l'allume pas, et n'en parle pas. */
+    @Test
+    void brewingIsOffByDefault() throws Exception {
+        YamlConfiguration yaml = new YamlConfiguration();
+        try (InputStream in = PluginResourcesTest.class.getResourceAsStream("/config.yml")) {
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            assertFalse(text.contains(Settings.BREWING), "réglage annoncé dans le config.yml livré");
+            yaml.loadFromString(text);
+        }
+        Logger log = Logger.getAnonymousLogger();
+        log.setUseParentHandlers(false);
+        assertFalse(Settings.load(yaml, log).brewing());
+        yaml.set(Settings.BREWING, true);
+        assertTrue(Settings.load(yaml, log).brewing());
+        yaml.set(Settings.BREWING, "oui");
+        assertFalse(Settings.load(yaml, log).brewing(), "une valeur illisible laisse éteint");
+    }
+
     /** Le config.yml par défaut doit être du YAML valide et se lire sans aucun avertissement de borne. */
     @Test
     void defaultConfigIsValidAndInBounds() throws Exception {

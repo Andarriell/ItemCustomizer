@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
@@ -35,6 +36,8 @@ public final class RecipeDesk {
 
     private final Plugin owner;
     private final Msg msg;
+    /** Réglage « brassage » de config.yml (voir Integrations#brewingOffered). */
+    private final BooleanSupplier offered;
     private final Supplier<Brewery> brewery;
     private final Supplier<RecipePapers> papers;
     private final TestRecipes tests;
@@ -48,9 +51,11 @@ public final class RecipeDesk {
     /** Joueur qui a demandé le rechargement en cours, à prévenir du résultat. */
     private Player applying;
 
-    public RecipeDesk(Plugin owner, Msg msg, Supplier<Brewery> brewery, Supplier<RecipePapers> papers, TestRecipes tests) {
+    public RecipeDesk(Plugin owner, Msg msg, BooleanSupplier offered, Supplier<Brewery> brewery,
+                      Supplier<RecipePapers> papers, TestRecipes tests) {
         this.owner = owner;
         this.msg = msg;
+        this.offered = offered;
         this.brewery = brewery;
         this.papers = papers;
         this.tests = tests;
@@ -71,6 +76,10 @@ public final class RecipeDesk {
     /** Vrai si le joueur peut régler des recettes maintenant ; sinon, explique pourquoi. */
     public boolean allowed(Player p) {
         if (!Perms.check(p, Perms.STAFF, msg)) return false;
+        if (!offered.getAsBoolean()) {
+            msg.send(p, "<red>L'éditeur de recettes n'est pas proposé sur ce serveur.");
+            return false;
+        }
         if (brewery() == null) {
             msg.send(p, "<red>TheBrewingProject n'est pas installé (ou sa version n'est pas compatible) : <gray>pas de "
                     + "recettes à régler.");

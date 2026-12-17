@@ -28,11 +28,14 @@ import fr.andariell.itemcustomizer.text.Msg;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.Configuration;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
 public final class ItemCustomizerPlugin extends JavaPlugin {
@@ -90,8 +93,10 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         ingredients.bind(library, signer);
         testRecipes = new TestRecipes(getDataFolder().toPath().resolve("recettes-en-test.yml"), getLogger());
         testRecipes.load();
-        integrations = new Integrations(this, actionStore, ingredients, testRecipes::ids);
-        recipes = new RecipeDesk(this, msg, integrations::brewery, integrations::papers, testRecipes);
+        integrations = new Integrations(this, actionStore, ingredients, testRecipes::ids,
+                () -> settings.brewing());
+        recipes = new RecipeDesk(this, msg, integrations::brewingOffered, integrations::brewery, integrations::papers,
+                testRecipes);
         integrations.onRecipesLoaded(() -> {
             recipes.loaded();
             RecipeListMenu.refreshOpen();
@@ -174,6 +179,11 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
      * (ni aux commentaires) déjà présentes.
      */
     private void addMissingDefaults() {
+        if (!readable(new File(getDataFolder(), "config.yml"))) {
+            getLogger().severe("config.yml ne se lit pas : réglages d'origine utilisés, et fichier laissé tel quel. "
+                    + "Corrige-le, puis /itemcustomizer reload.");
+            return; // Bukkit le voit vide : le compléter écraserait tout ce que le serveur y a réglé
+        }
         FileConfiguration c = getConfig();
         Configuration defaults = c.getDefaults();
         if (defaults == null) return;
@@ -184,6 +194,15 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
                 getLogger().info("Nouvelles options ajoutées à config.yml.");
                 return;
             }
+        }
+    }
+
+    private static boolean readable(File yaml) {
+        try {
+            new YamlConfiguration().load(yaml);
+            return true;
+        } catch (IOException | InvalidConfigurationException e) {
+            return false;
         }
     }
 

@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -42,6 +43,8 @@ public final class Integrations {
     private final BrewingIngredients ingredients;
     /** Identifiants des recettes réservées aux testeurs ; lu depuis n'importe quel thread. */
     private final Supplier<Set<String>> inTest;
+    /** Éditeur de recettes, ingrédients et indices proposés à l'équipe ? Voir {@link #brewingOffered}. */
+    private final BooleanSupplier offered;
     private final List<ItemProvider> providers = new ArrayList<>();
     /** Écouteurs des connecteurs, retirés avant d'être recréés (/ic reload). */
     private final List<Listener> listeners = new ArrayList<>();
@@ -57,12 +60,23 @@ public final class Integrations {
     /** Dernier avertissement donné sur les ingrédients absents : pas répété à chaque rechargement des recettes. */
     private Map<String, List<String>> reportedMissing = Map.of();
 
-    public Integrations(Plugin owner, ActionStore store, BrewingIngredients ingredients, Supplier<Set<String>> inTest) {
+    public Integrations(Plugin owner, ActionStore store, BrewingIngredients ingredients, Supplier<Set<String>> inTest,
+                        BooleanSupplier offered) {
         this.owner = owner;
         this.log = owner.getLogger();
         this.store = store;
         this.ingredients = ingredients;
         this.inTest = inTest;
+        this.offered = offered;
+    }
+
+    /**
+     * Le réglage « brassage » de config.yml. Éteint, il ne retire que ce qui se voit (menus, commandes, indices) : les
+     * recettes en test restent fermées aux joueurs et les ingrédients de la bibliothèque restent reconnus. Sinon, l'oublier
+     * ouvrirait ces recettes à tous, et un seul ingrédient inconnu empêche TheBrewingProject de charger les suivantes.
+     */
+    public boolean brewingOffered() {
+        return offered.getAsBoolean();
     }
 
     /**
@@ -100,7 +114,8 @@ public final class Integrations {
             brewery = new GuardedBrewery(connector, log);
             // Au démarrage, les recettes ont pu être chargées avant que l'écouteur soit en place : premier tick, donc
             // avant l'arrivée du premier joueur.
-            papers = hookPapers();
+            // BreweryRecipes garde une copie des recettes : à rafraîchir aussi si l'une d'elles est en test.
+            if (brewingOffered() || !inTest.get().isEmpty()) papers = hookPapers();
             if (owner.isEnabled()) {
                 Bukkit.getScheduler().runTask(owner, () -> {
                     reserve(false);
@@ -117,14 +132,19 @@ public final class Integrations {
         onRecipes = action;
     }
 
-    /** Plugin de brassage installé, ou null. */
+    /** Plugin de brassage dont l'équipe peut régler les recettes, ou null (absent, ou réglage éteint). */
     public Brewery brewery() {
-        return brewery;
+        return brewingOffered() ? brewery : null;
     }
 
-    /** Plugin d'indices installé, ou null. */
+    /** Plugin d'indices proposé à l'équipe, ou null (absent, ou réglage éteint). */
     public RecipePapers papers() {
-        return papers;
+        return brewingOffered() ? papers : null;
+    }
+
+    /** Le catalogue de ce plugin est-il branché ? */
+    public boolean connected(String plugin) {
+        return providers.stream().anyMatch(p -> p.plugin().equals(plugin));
     }
 
     private RecipePapers hookPapers() {

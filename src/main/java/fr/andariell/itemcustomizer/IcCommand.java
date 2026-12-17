@@ -76,7 +76,8 @@ final class IcCommand implements TabExecutor {
             case "aide", "help" -> help(sender, label);
             case "reload" -> {
                 plugin.reload();
-                msg.send(sender, "<green>config.yml, creation.yml, raretes.yml, recettes-en-test.yml et bibliotheque.yml rechargés.");
+                msg.send(sender, "<green>config.yml, creation.yml, raretes.yml, "
+                        + (plugin.integrations().brewingOffered() ? "recettes-en-test.yml " : "") + "et bibliotheque.yml rechargés.");
             }
             case "donner", "give" -> {
                 if (args.length < 3) {

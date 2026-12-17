@@ -17,10 +17,11 @@ import java.util.regex.Pattern;
  * avertissement en console, au lieu de casser le plugin ou d'autoriser des items démesurés.
  */
 public record Settings(String prefix, int weightMax, int inputSeconds,
-                       DateTimeFormatter dateFormat, Set<String> ignoredOrigins) {
+                       DateTimeFormatter dateFormat, Set<String> ignoredOrigins, boolean brewing) {
 
     /** Format de {date} dans les items donnés, si celui de config.yml est invalide. */
     public static final String DEFAULT_DATE = "dd/MM/yyyy";
+    public static final String BREWING = "brassage";
     /** Espace de noms de clé tel que Minecraft l'accepte. */
     private static final Pattern NAMESPACE = Pattern.compile("[a-z0-9._-]{1,64}");
     /** Entrées de origines.ignorer gardées au plus (une liste démesurée ne sert à rien). */
@@ -32,7 +33,20 @@ public record Settings(String prefix, int weightMax, int inputSeconds,
                 clamp(c, "limites.poids-max", 12000, 1000, 100_000, log),
                 clamp(c, "saisie.delai", 60, 10, 600, log),
                 dateFormat(c.getString("dons.format-date", DEFAULT_DATE), log),
-                namespaces(c.getStringList("origines.ignorer"), log));
+                namespaces(c.getStringList("origines.ignorer"), log),
+                brewing(c, log));
+    }
+
+    /**
+     * « brassage: true » allume l'éditeur de recettes, les ingrédients et les indices. Éteint d'origine, et absent exprès
+     * du config.yml livré : c'est fait pour le serveur d'origine du plugin, pas pour la version partagée. Les boissons et
+     * les items des autres plugins n'en dépendent pas.
+     */
+    private static boolean brewing(FileConfiguration c, Logger log) {
+        if (c.contains(BREWING) && !c.isBoolean(BREWING)) {
+            log.warning(BREWING + " = " + c.get(BREWING) + " : écrire true ou false. Éteint en attendant.");
+        }
+        return c.getBoolean(BREWING, false);
     }
 
     /** origines.ignorer : espaces de noms valides, en minuscules ; une entrée invalide est signalée puis ignorée. */

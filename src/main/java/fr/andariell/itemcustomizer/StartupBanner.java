@@ -127,8 +127,10 @@ final class StartupBanner {
         rows.add(plugin.actions().store().available()
                 ? new Row("Pouvoirs des items", "actifs", Tone.OK)
                 : new Row("Pouvoirs des items", "désactivés, clé illisible", Tone.BAD));
-        rows.add(integration("TheBrewingProject", plugin.integrations().brewery() != null));
-        rows.add(integration("BreweryRecipes", plugin.integrations().papers() != null));
+        rows.add(integration("TheBrewingProject", plugin.integrations().connected("TheBrewingProject")));
+        if (plugin.integrations().brewingOffered()) {
+            rows.add(integration("BreweryRecipes", plugin.integrations().papers() != null));
+        }
         rows.add(new Row("Commande", plugin.msg().command(), Tone.PLAIN));
         return rows;
     }
