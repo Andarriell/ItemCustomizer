@@ -108,7 +108,7 @@ final class AppearanceMenu extends EditorMenu {
                     return true;
                 });
             } else if (!c.isShiftClick()) {
-                CreativeMenu.choose(plugin, player, "<dark_aqua><bold>Prendre l'apparence de…", chosen -> {
+                CreativeMenu.choose(plugin, player, "<dark_aqua><bold>Prendre l'apparence", chosen -> {
                     if (plugin.editor().apply(target, it -> {
                         it.setData(type, chosen.getKey());
                         return true;

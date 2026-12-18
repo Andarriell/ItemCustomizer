@@ -131,6 +131,12 @@ final class StartupBanner {
         if (plugin.integrations().brewingOffered()) {
             rows.add(integration("BreweryRecipes", plugin.integrations().papers() != null));
         }
+        Settings.Pack pack = plugin.settings().pack();
+        if (pack != null) {
+            String who = pack.frames().isEmpty() ? "proposé à l'équipe" : pack.required() ? "obligatoire" : "proposé à tous";
+            String frames = pack.frames().isEmpty() ? "" : ", " + pack.frames().size() + " cadre(s)";
+            rows.add(new Row("Pack de ressources", who + frames, Tone.OK));
+        }
         rows.add(new Row("Commande", plugin.msg().command(), Tone.PLAIN));
         return rows;
     }

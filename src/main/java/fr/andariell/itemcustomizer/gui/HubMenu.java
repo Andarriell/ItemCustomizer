@@ -50,12 +50,10 @@ public final class HubMenu extends EditorMenu {
         new HubMenu(plugin, target).open();
     }
 
-    /** Rouvre l'éditeur sur le brouillon du joueur ; false s'il n'en a pas. */
-    public static boolean openDraft(ItemCustomizerPlugin plugin, Player player) {
+    /** Rouvre l'éditeur sur le brouillon du joueur, s'il en a toujours un. */
+    private static void openDraft(ItemCustomizerPlugin plugin, Player player) {
         DraftItem draft = plugin.drafts().get(player);
-        if (draft == null) return false;
-        new HubMenu(plugin, draft).open();
-        return true;
+        if (draft != null) new HubMenu(plugin, draft).open();
     }
 
     @Override

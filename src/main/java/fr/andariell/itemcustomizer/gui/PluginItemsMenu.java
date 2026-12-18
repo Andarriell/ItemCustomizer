@@ -10,7 +10,6 @@ import fr.andariell.itemcustomizer.text.TextSource;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -41,6 +40,7 @@ final class PluginItemsMenu implements Menu {
     private final ItemCustomizerPlugin plugin;
     private final Player player;
     private final Runnable onBack;
+    private final MenuLook look;
     private final Inventory inv;
     /** Onglet ouvert, par nom de plugin : reste juste si un plugin est désactivé entre deux affichages. */
     private String tab;
@@ -64,7 +64,22 @@ final class PluginItemsMenu implements Menu {
         this.plugin = plugin;
         this.player = player;
         this.onBack = onBack;
-        this.inv = Bukkit.createInventory(this, 54, Msg.parse("<dark_aqua><bold>Items des plugins"));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, 54, Msg.parse("<dark_aqua><bold>Items des plugins"));
+    }
+
+    /** Case qui mène à ce menu, ou null s'il n'y a aucun plugin à proposer. */
+    static ItemStack accessIcon(ItemCustomizerPlugin plugin) {
+        List<ItemProvider> providers = plugin.integrations().available();
+        if (providers.isEmpty()) return null;
+        List<String> lore = new ArrayList<>();
+        lore.add("<gray>Items custom des autres plugins,");
+        lore.add("<gray>fabriqués par eux (ils gardent");
+        lore.add("<gray>leurs effets) :");
+        for (ItemProvider p : providers) lore.add("<white>• " + Msg.escape(p.title()));
+        lore.add("");
+        lore.add("<yellow>Clic : ouvrir");
+        return Icons.of(Material.ENDER_CHEST, "<light_purple><bold>Items des plugins", lore);
     }
 
     /** {@code onBack} : rouvre le menu d'où l'on vient. */
@@ -117,7 +132,7 @@ final class PluginItemsMenu implements Menu {
         providers = all.subList(0, Math.min(all.size(), MAX_TABS));
         ItemProvider current = current();
         for (int i = 0; i < FIRST; i++) {
-            inv.setItem(i, i < providers.size() ? tabIcon(providers.get(i), providers.get(i) == current) : Icons.filler());
+            inv.setItem(i, i < providers.size() ? tabIcon(providers.get(i), providers.get(i) == current) : look.filler());
         }
         shown = current == null ? List.of() : current.ids();
         int pages = Math.max(1, (shown.size() + PER_PAGE - 1) / PER_PAGE);
@@ -142,7 +157,7 @@ final class PluginItemsMenu implements Menu {
                     "<gray>ou finit de charger sa configuration.",
                     "<gray>Rouvre ce menu dans un instant."));
         }
-        for (int i = FIRST + PER_PAGE; i < 54; i++) inv.setItem(i, Icons.filler());
+        for (int i = FIRST + PER_PAGE; i < 54; i++) inv.setItem(i, look.filler());
         if (page > 0) inv.setItem(PREV, Icons.of(Material.ARROW, "<yellow>« Page précédente"));
         if (page < pages - 1) inv.setItem(NEXT, Icons.of(Material.ARROW, "<yellow>Page suivante »"));
         inv.setItem(INFO, Icons.of(Material.BOOK, "<gold><bold>Items des plugins",

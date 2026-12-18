@@ -4,13 +4,12 @@ import fr.andariell.itemcustomizer.ItemCustomizerPlugin;
 import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.edit.DraftItem;
 import fr.andariell.itemcustomizer.edit.HeldItem;
-import fr.andariell.itemcustomizer.integration.ItemProvider;
+import fr.andariell.itemcustomizer.pack.MenuButton;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -42,6 +41,7 @@ public final class CreativeMenu implements Menu {
     private final Player player;
     /** « Retour » (menu d'où l'on vient) ; null : le bouton ferme le menu. */
     private final Runnable onBack;
+    private final MenuLook look;
     private final Inventory inv;
     /** Non null : mode « choisir un item » (pas de brouillon). */
     private final Consumer<ItemType> chooser;
@@ -61,7 +61,8 @@ public final class CreativeMenu implements Menu {
         this.player = player;
         this.chooser = chooser;
         this.onBack = onBack;
-        this.inv = Bukkit.createInventory(this, 54, Msg.parse(title));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, 54, Msg.parse(title));
     }
 
     /** Ouvre le sélecteur ; {@code onBack} : action du bouton « Retour » (null : « Fermer »). */
@@ -97,7 +98,7 @@ public final class CreativeMenu implements Menu {
         page = Math.clamp(page, 0, pages - 1);
 
         for (int i = 0; i < FIRST; i++) {
-            inv.setItem(i, i < tabs.size() ? tabIcon(i, tabs.get(i), catalog) : Icons.filler());
+            inv.setItem(i, i < tabs.size() ? tabIcon(i, tabs.get(i), catalog) : look.filler());
         }
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < shown.size(); i++) {
             inv.setItem(FIRST + i, icon(shown.get(page * PER_PAGE + i)));
@@ -109,7 +110,7 @@ public final class CreativeMenu implements Menu {
                     "<gray>(voir la console au démarrage).",
                     "<gray>Puis <white>" + plugin.msg().command() + " reload</white>."));
         }
-        for (int i = FIRST + PER_PAGE; i < 54; i++) inv.setItem(i, Icons.filler());
+        for (int i = FIRST + PER_PAGE; i < 54; i++) inv.setItem(i, look.filler());
 
         if (page > 0) inv.setItem(PREV, Icons.of(Material.ARROW, "<yellow>« Page précédente"));
         if (page < pages - 1) inv.setItem(NEXT, Icons.of(Material.ARROW, "<yellow>Page suivante »"));
@@ -131,17 +132,8 @@ public final class CreativeMenu implements Menu {
             search.add("<yellow>Clic : écrire dans le chat");
         }
         inv.setItem(SEARCH, Icons.glow(Icons.of(Material.COMPASS, "<gold><bold>Rechercher", search), query != null));
-        List<ItemProvider> providers = chooser == null ? plugin.integrations().available() : List.of();
-        if (!providers.isEmpty()) {
-            List<String> lore = new ArrayList<>();
-            lore.add("<gray>Items custom des autres plugins,");
-            lore.add("<gray>fabriqués par eux (ils gardent");
-            lore.add("<gray>leurs effets) :");
-            for (ItemProvider p : providers) lore.add("<white>• " + Msg.escape(p.title()));
-            lore.add("");
-            lore.add("<yellow>Clic : ouvrir");
-            inv.setItem(PLUGINS, Icons.of(Material.ENDER_CHEST, "<light_purple><bold>Items des plugins", lore));
-        }
+        ItemStack plugins = chooser == null ? PluginItemsMenu.accessIcon(plugin) : null;
+        if (plugins != null) inv.setItem(PLUGINS, plugins);
         ItemStack recipes = chooser == null ? RecipeListMenu.accessIcon(plugin, player) : null;
         if (recipes != null) inv.setItem(RECIPES, recipes);
         inv.setItem(BACK, onBack != null
@@ -160,7 +152,7 @@ public final class CreativeMenu implements Menu {
                     "<dark_gray>Tu n'as rien en main. Avec un item, cette",
                     "<dark_gray>case ouvre l'éditeur dessus.");
         }
-        ItemStack it = Icons.bare(held.current().asOne());
+        ItemStack it = MenuButton.mark(Icons.bare(held.current().asOne()));
         it.editMeta(meta -> {
             meta.displayName(Msg.item("<gold><bold>Item en main :</bold> <white><n>", Msg.ph("n", held.current().effectiveName()))
                     .decoration(TextDecoration.ITALIC, false));
@@ -174,7 +166,7 @@ public final class CreativeMenu implements Menu {
     private ItemStack tabIcon(int index, ItemCatalog.Tab t, ItemCatalog catalog) {
         boolean open = query == null && index == tab;
         int count = catalog.items(index, player.getWorld()).size();
-        ItemStack it = Icons.bare(t.icon().createItemStack());
+        ItemStack it = MenuButton.mark(Icons.bare(t.icon().createItemStack()));
         it.editMeta(meta -> {
             meta.displayName(Msg.item(open ? "<green><bold><n>" : "<gold><n>", Msg.ph("n", ItemText.parse(t.name())))
                     .decoration(TextDecoration.ITALIC, false));
@@ -186,7 +178,7 @@ public final class CreativeMenu implements Menu {
 
     /** L'item tel que le jeu le crée (nom traduit par le client), avec son identifiant et l'instruction. */
     private ItemStack icon(ItemCatalog.Entry e) {
-        ItemStack it = e.type().createItemStack();
+        ItemStack it = MenuButton.mark(e.type().createItemStack());
         boolean confirm = e.type().equals(pendingReplace);
         it.editMeta(meta -> meta.lore(List.of(
                 Msg.item("<dark_gray><id>", Msg.ph("id", e.id())),

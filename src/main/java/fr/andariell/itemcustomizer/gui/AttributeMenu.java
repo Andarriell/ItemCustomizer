@@ -8,6 +8,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -22,7 +23,6 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -53,18 +53,6 @@ final class AttributeMenu extends EditorMenu {
             new Group(EquipmentSlotGroup.ARMOR, Material.CHAINMAIL_CHESTPLATE, "N'importe quelle pièce d'armure"),
             new Group(EquipmentSlotGroup.BODY, Material.LEATHER_HORSE_ARMOR, "Corps d'un animal (armure de cheval...)"),
             new Group(EquipmentSlotGroup.ANY, Material.NETHER_STAR, "Partout (porté ou en main)"));
-
-    /** Icônes des attributs courants (les autres ont une feuille de papier). */
-    private static final Map<String, Material> ATTRIBUTE_ICONS = Map.ofEntries(
-            Map.entry("attack_damage", Material.IRON_SWORD), Map.entry("attack_speed", Material.GOLDEN_SWORD),
-            Map.entry("attack_knockback", Material.PISTON), Map.entry("armor", Material.IRON_CHESTPLATE),
-            Map.entry("armor_toughness", Material.DIAMOND_CHESTPLATE), Map.entry("max_health", Material.GOLDEN_APPLE),
-            Map.entry("movement_speed", Material.SUGAR), Map.entry("knockback_resistance", Material.ANVIL),
-            Map.entry("luck", Material.RABBIT_FOOT), Map.entry("scale", Material.SLIME_BALL),
-            Map.entry("jump_strength", Material.RABBIT_HIDE), Map.entry("safe_fall_distance", Material.FEATHER),
-            Map.entry("block_interaction_range", Material.SPYGLASS), Map.entry("entity_interaction_range", Material.LEAD),
-            Map.entry("mining_efficiency", Material.DIAMOND_PICKAXE), Map.entry("gravity", Material.ANVIL),
-            Map.entry("oxygen_bonus", Material.TURTLE_HELMET), Map.entry("burning_time", Material.BLAZE_POWDER));
 
     AttributeMenu(ItemCustomizerPlugin plugin, EditTarget target) {
         super(plugin, target, "<dark_aqua><bold>Attributs");
@@ -110,7 +98,7 @@ final class AttributeMenu extends EditorMenu {
             ItemAttributeModifiers.Entry e = mods.get(i);
             AttributeModifier m = e.modifier();
             int index = i;
-            button(LIST_SLOTS[i], Icons.of(icon(e.attribute()), name(e.attribute()), List.of(
+            button(LIST_SLOTS[i], icon(e.attribute(), List.of(
                     Msg.item("<gray>Valeur : <white>" + Msg.escape(format(m.getOperation(), m.getAmount()))),
                     Msg.item("<gray>Opération : <white>" + operationName(m.getOperation())),
                     Msg.item("<gray>Actif : <white>" + groupName(e.getGroup())),
@@ -134,7 +122,7 @@ final class AttributeMenu extends EditorMenu {
         List<PickerMenu.Option<Attribute>> options = new ArrayList<>();
         RegistryAccess.registryAccess().getRegistry(RegistryKey.ATTRIBUTE).stream()
                 .sorted(Comparator.comparing(a -> a.getKey().asString()))
-                .forEach(a -> options.add(new PickerMenu.Option<>(Icons.of(icon(a), name(a), List.of(
+                .forEach(a -> options.add(new PickerMenu.Option<>(icon(a, List.of(
                         Msg.item("<dark_gray>" + a.getKey().asString()),
                         Component.empty(),
                         Msg.item("<yellow>Clic : choisir"))), a)));
@@ -186,7 +174,7 @@ final class AttributeMenu extends EditorMenu {
         long bound = Math.round(MAX_AMOUNT * 1000);
         adjustItem("<dark_aqua><bold>" + Msg.escape(attribute.getKey().getKey()) + " <gray>(" + groupName(group).toLowerCase(Locale.ROOT) + ")",
                 List.of(ValueMenu.field(percent ? "Valeur en % (négative = malus)" : "Valeur (négative = malus)",
-                        icon(attribute), -bound, bound, format, 10, 100, 1000).value(start)), v -> it -> {
+                        AttributeIcons.of(attribute.getKey().getKey()).item(), -bound, bound, format, 10, 100, 1000).value(start)), v -> it -> {
                     if (v[0] == 0) return invalid("une valeur de 0 n'a aucun effet");
                     // Valeur inchangée : on garde l'exacte d'origine (0,0125 ne devient pas 0,013).
                     double amount = !Double.isNaN(current) && v[0] == start ? current : v[0] / 1000.0;
@@ -249,8 +237,10 @@ final class AttributeMenu extends EditorMenu {
         return Component.translatable(a.translationKey()).color(net.kyori.adventure.text.format.NamedTextColor.WHITE);
     }
 
-    private static Material icon(Attribute a) {
-        return ATTRIBUTE_ICONS.getOrDefault(a.getKey().getKey(), Material.PAPER);
+    private ItemStack icon(Attribute a, List<Component> lore) {
+        AttributeIcons.Look look = AttributeIcons.of(a.getKey().getKey());
+        ItemStack icon = Icons.bare(Icons.of(look.item(), name(a), lore));
+        return look.effect() == null ? icon : Icons.effect(player, Key.key(look.effect()), icon);
     }
 
     static String format(Operation op, double amount) {

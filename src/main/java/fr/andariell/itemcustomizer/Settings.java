@@ -1,8 +1,13 @@
 package fr.andariell.itemcustomizer;
 
 import fr.andariell.itemcustomizer.action.AllowedCommands;
+import fr.andariell.itemcustomizer.edit.Rarities;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.configuration.file.FileConfiguration;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -10,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
@@ -19,7 +25,28 @@ import java.util.regex.Pattern;
  */
 public record Settings(String prefix, int weightMax, int inputSeconds,
                        DateTimeFormatter dateFormat, Set<String> ignoredOrigins, AllowedCommands commands,
-                       boolean brewing) {
+                       boolean brewing, Pack pack) {
+
+    /**
+     * Pack de ressources proposé aux joueurs.
+     *
+     * @param required    qui le refuse ne peut pas entrer
+     * @param menus       contient le décor des menus du plugin
+     * @param titleColor  couleur des titres écrits sur ce décor
+     * @param frames      paliers de rareté dont il contient le cadre d'infobulle
+     * @param frameWidths largeurs dessinées pour ces cadres, dans l'ordre ; vide : un cadre par palier
+     * @param menuFrames  largeurs dessinées pour le cadre d'infobulle des boutons de menu ; vide : il n'en a pas
+     * @param centered    contient la police qui met le nom au centre de ces cadres, un peu plus bas
+     * @param effects     contient une icône par effet de potion
+     */
+    public record Pack(URI url, String sha1, boolean required, boolean menus, TextColor titleColor, Set<String> frames,
+                       List<Integer> frameWidths, List<Integer> menuFrames, boolean centered, boolean effects) {
+
+        /** Même fichier, même identifiant : le jeu ne le recharge pas s'il l'a déjà. */
+        public UUID id() {
+            return UUID.nameUUIDFromBytes(("itemcustomizer:pack:" + sha1).getBytes(StandardCharsets.UTF_8));
+        }
+    }
 
     /** Format de {date} dans les items donnés, si celui de config.yml est invalide. */
     public static final String DEFAULT_DATE = "dd/MM/yyyy";
@@ -28,6 +55,11 @@ public record Settings(String prefix, int weightMax, int inputSeconds,
     private static final Pattern NAMESPACE = Pattern.compile("[a-z0-9._-]{1,64}");
     /** Entrées de origines.ignorer gardées au plus (une liste démesurée ne sert à rien). */
     private static final int MAX_IGNORED = 64;
+    /** Plus large que l'écran le plus grand : inutile au-delà. */
+    private static final int MAX_FRAME = 1000;
+    /** Titres des menus décorés : beige clair, pour un bandeau sombre. */
+    static final TextColor DEFAULT_TITLE = TextColor.color(0xF3E2C0);
+    private static final Pattern SHA1 = Pattern.compile("[0-9a-f]{40}");
 
     public static Settings load(FileConfiguration c, Logger log) {
         return new Settings(
@@ -37,7 +69,82 @@ public record Settings(String prefix, int weightMax, int inputSeconds,
                 dateFormat(c.getString("dons.format-date", DEFAULT_DATE), log),
                 namespaces(c.getStringList("origines.ignorer"), log),
                 AllowedCommands.of(commands(c, log), log),
-                brewing(c, log));
+                brewing(c, log),
+                pack(c, log));
+    }
+
+    /** Pack de ressources ; null (tout reste ordinaire) sans adresse, ou si l'adresse ou l'empreinte ne va pas. */
+    private static Pack pack(FileConfiguration c, Logger log) {
+        String address = c.getString("pack.adresse", "").strip();
+        if (address.isEmpty()) {
+            if (!c.getString("decor.adresse", "").isBlank()) {
+                log.warning("config.yml : la partie « decor » s'appelle maintenant « pack ». Y recopier adresse et sha1, puis mettre "
+                        + "menus: true.");
+            }
+            return null;
+        }
+        URI url = webAddress(address);
+        if (url == null) {
+            log.warning("pack.adresse = \"" + address + "\" : il faut une adresse complète en https:// ou http://. Aucun pack "
+                    + "proposé en attendant.");
+            return null;
+        }
+        String sha1 = c.getString("pack.sha1", "").strip().toLowerCase(Locale.ROOT);
+        if (!SHA1.matcher(sha1).matches()) {
+            log.warning("pack.sha1 : il faut l'empreinte SHA-1 du pack, 40 chiffres et lettres de a à f entre guillemets. Aucun pack "
+                    + "proposé en attendant.");
+            return null;
+        }
+        List<Integer> widths = frameWidths(c, "pack.largeurs", log), menuFrames = frameWidths(c, "pack.infobulle-menus", log);
+        boolean centered = c.getBoolean("pack.titre-centre");
+        if (centered && widths.isEmpty() && menuFrames.isEmpty()) {
+            log.warning("pack.titre-centre : il faut aussi pack.largeurs, pour savoir où est le milieu. Ignoré en attendant.");
+            centered = false;
+        }
+        return new Pack(url, sha1, c.getBoolean("pack.obligatoire"), c.getBoolean("pack.menus"), titleColor(c, log), frames(c, log),
+                widths, menuFrames, centered, c.getBoolean("pack.effets"));
+    }
+
+    /** pack.couleur-titre : « #RRGGBB » ; sans guillemets, YAML prend le # pour un commentaire et la valeur est vide. */
+    private static TextColor titleColor(FileConfiguration c, Logger log) {
+        String raw = c.getString("pack.couleur-titre", "").strip();
+        TextColor color = raw.length() == 7 ? TextColor.fromHexString(raw) : null;
+        if (color != null) return color;
+        if (c.isSet("pack.couleur-titre")) {
+            log.warning("pack.couleur-titre = \"" + raw + "\" : il faut une couleur entre guillemets, comme \""
+                    + DEFAULT_TITLE.asHexString() + "\". Beige clair en attendant.");
+        }
+        return DEFAULT_TITLE;
+    }
+
+    /** pack.infobulles : identifiants de paliers ; un identifiant invalide est signalé puis ignoré. */
+    private static Set<String> frames(FileConfiguration c, Logger log) {
+        Set<String> out = new TreeSet<>();
+        for (String raw : c.getStringList("pack.infobulles")) {
+            String id = raw.strip();
+            if (Rarities.isId(id)) out.add(id);
+            else log.warning("pack.infobulles : « " + raw + " » n'est pas un identifiant de palier (a-z 0-9 _ -), ignoré.");
+        }
+        return Set.copyOf(out);
+    }
+
+    private static List<Integer> frameWidths(FileConfiguration c, String path, Logger log) {
+        Set<Integer> out = new TreeSet<>();
+        for (Object raw : c.getList(path, List.of())) {
+            if (raw instanceof Integer w && w >= 1 && w <= MAX_FRAME) out.add(w);
+            else log.warning(path + " : « " + raw + " » ignoré, il faut un nombre entier de 1 à " + MAX_FRAME + ".");
+        }
+        return List.copyOf(out);
+    }
+
+    private static URI webAddress(String address) {
+        try {
+            URI url = new URI(address);
+            boolean web = "https".equalsIgnoreCase(url.getScheme()) || "http".equalsIgnoreCase(url.getScheme());
+            return web && url.getHost() != null ? url : null;
+        } catch (URISyntaxException e) {
+            return null;
+        }
     }
 
     /**

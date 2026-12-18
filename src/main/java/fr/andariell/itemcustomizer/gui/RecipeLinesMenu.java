@@ -6,7 +6,6 @@ import fr.andariell.itemcustomizer.brewing.Graded;
 import fr.andariell.itemcustomizer.brewing.RecipeDraft;
 import fr.andariell.itemcustomizer.text.Msg;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
@@ -37,7 +36,7 @@ abstract class RecipeLinesMenu extends RecipeEditMenu {
 
     protected abstract void add();
 
-    protected abstract Material icon();
+    protected abstract ItemStack icon(Graded line, List<Component> lore);
 
     protected abstract Component name(Graded line);
 
@@ -89,7 +88,7 @@ abstract class RecipeLinesMenu extends RecipeEditMenu {
                     Msg.item("<yellow>Clic droit <gray>: autre qualité")));
             if (extraHint() != null) lore.add(Msg.item("<yellow>Maj + clic droit <gray>: " + extraHint()));
             lore.add(Msg.item("<yellow>Maj + clic gauche <gray>: supprimer"));
-            button(FIRST + i, Icons.numbered(Icons.of(icon(), name(line), lore), i + 1), c -> click(index, line, c));
+            button(FIRST + i, Icons.numbered(icon(line, lore), i + 1), c -> click(index, line, c));
         }
         button(INFO, infoIcon(), null);
     }

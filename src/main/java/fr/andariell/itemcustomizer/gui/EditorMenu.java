@@ -82,7 +82,7 @@ abstract class EditorMenu extends ButtonMenu {
                         .value(1)));
         if (withChance) fields.add(ValueMenu.field("Chance", Material.RABBIT_FOOT, 1, 100, v -> v + " %", 1, 10).value(100));
         adjust("<dark_aqua><bold>Réglage de l'effet", fields,
-                v -> Icons.of(Material.POTION, Pickers.effectName(type), List.of(
+                v -> Icons.effect(player, type, Pickers.effectName(type), List.of(
                         Msg.item("<gray>Niveau <white>" + v[1] + "<gray>, " + (v[0] < 0 ? "infini" : Values.ticks(v[0]))
                                 + (withChance ? ", " + v[2] + " % de chance" : "")))),
                 null, v -> apply.test(new Values.EffectSpec((int) v[0], (int) v[1] - 1, withChance ? v[2] / 100f : 1f)));

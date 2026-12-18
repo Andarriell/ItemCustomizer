@@ -77,10 +77,11 @@ final class PassivesMenu extends EditorMenu {
                     .get(Key.key(passive.effect()));
             Component name = type != null ? Pickers.effectName(type)
                     : Msg.item("<red><e> (inconnu)", Msg.ph("e", passive.effect()));
-            button(LIST_SLOTS[i], Icons.of(slotIcon(passive.slot()), name.append(Component.text(" " + (passive.amplifier() + 1))),
+            ItemStack icon = Icons.of(slotIcon(passive.slot()), name.append(Component.text(" " + (passive.amplifier() + 1))),
                     List.of(Msg.item("<gray>" + passive.slot().label),
                             Component.empty(),
-                            Msg.item("<yellow>Maj + clic <gray>: retirer"))), c -> {
+                            Msg.item("<yellow>Maj + clic <gray>: retirer")));
+            button(LIST_SLOTS[i], type != null ? Icons.effect(player, type.key(), icon) : icon, c -> {
                 if (!c.isShiftClick()) return;
                 change(cur -> {
                     if (index >= cur.size() || !cur.get(index).equals(passive)) {

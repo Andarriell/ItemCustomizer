@@ -123,6 +123,11 @@ public final class Rarities {
         return null;
     }
 
+    /** Ce texte peut-il être l'identifiant d'un palier ? */
+    public static boolean isId(String text) {
+        return ID.matcher(text).matches();
+    }
+
     /** Ce fichier est-il la charte livrée par une ancienne version, jamais modifiée ? Il peut alors être remplacé. */
     public static boolean isOldDefault(File file) {
         try {

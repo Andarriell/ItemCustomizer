@@ -337,6 +337,12 @@ public final class TextEditor {
         return item.getPersistentDataContainer().get(Rarities.TIER, PersistentDataType.STRING);
     }
 
+    /** Donne à une icône de menu le cadre d'infobulle de ce palier, en aperçu ; son texte ne change pas. */
+    public static ItemStack showTier(ItemStack icon, Rarities.Tier tier) {
+        icon.editPersistentDataContainer(pdc -> pdc.set(Rarities.TIER, PersistentDataType.STRING, tier.id()));
+        return icon;
+    }
+
     // ------------------------------------------------------------------ mécanique commune
 
     /**

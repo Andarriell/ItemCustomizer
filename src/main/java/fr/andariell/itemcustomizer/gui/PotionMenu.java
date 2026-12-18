@@ -94,7 +94,7 @@ final class PotionMenu extends EditorMenu {
             PotionEffect e = effects.get(i);
             int index = i;
             Component name = Pickers.effectName(e.getType()).append(Component.text(" " + (e.getAmplifier() + 1)));
-            button(LIST_SLOTS[i], Icons.of(Material.POTION, name, List.of(
+            button(LIST_SLOTS[i], Icons.effect(player, e.getType(), name, List.of(
                     Msg.item("<gray>Durée : <white>" + Values.duration(e.getDuration())),
                     Component.empty(),
                     Msg.item("<yellow>Maj + clic <gray>: retirer"))), c -> {

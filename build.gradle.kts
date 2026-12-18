@@ -2,7 +2,7 @@
 plugins { java }
 
 group = "fr.andariell"
-version = "0.28.1"
+version = "0.34.0"
 
 repositories {
     mavenCentral()
@@ -17,6 +17,8 @@ repositories {
 dependencies {
     // Version figée : deux compilations donnent le même résultat (pas de "+" dynamique).
     compileOnly("io.papermc.paper:paper-api:26.2.build.135-stable")
+    // Fournie par le serveur : sert à ajouter les cadres d'infobulle aux items envoyés (pack/PacketItems).
+    compileOnly("io.netty:netty-transport:4.2.15.Final")
     // Intégration facultative (softdepend) : rien n'est embarqué, le plugin démarre sans TheBrewingProject.
     compileOnly("dev.jsinco.brewery:thebrewingproject-bukkit:3.3.3")
 

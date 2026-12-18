@@ -5,7 +5,6 @@ import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.library.Gifts;
 import fr.andariell.itemcustomizer.library.ItemLibrary;
 import fr.andariell.itemcustomizer.text.Msg;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -29,6 +28,7 @@ public final class LibraryDeleteMenu implements Menu {
     private final Player player;
     private final String id;
     private final Runnable onCancel, onDone;
+    private final MenuLook look;
     private final Inventory inv;
     private final long openedAt = System.currentTimeMillis();
 
@@ -39,7 +39,8 @@ public final class LibraryDeleteMenu implements Menu {
         this.id = e.id();
         this.onCancel = onCancel;
         this.onDone = onDone;
-        this.inv = Bukkit.createInventory(this, SIZE, Msg.parse("<dark_red><bold>Supprimer « <id> » ?", Msg.ph("id", id)));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, SIZE, Msg.parse("<dark_red><bold>Supprimer « <id> » ?", Msg.ph("id", id)));
         render(e);
     }
 
@@ -68,9 +69,10 @@ public final class LibraryDeleteMenu implements Menu {
     }
 
     private void render(ItemLibrary.Entry e) {
-        for (int i = 0; i < SIZE; i++) inv.setItem(i, Icons.filler());
+        for (int i = 0; i < SIZE; i++) inv.setItem(i, look.filler());
         inv.setItem(PREVIEW, LibraryMenu.display(plugin, e, plugin.origins().of(e.item()), List.of()));
-        List<String> lore = new ArrayList<>(List.of("<gray>Retire l'item de la bibliothèque.",
+        // L'identifiant en entier : le titre peut être coupé, et deux identifiants ne différer que par la fin.
+        List<String> lore = new ArrayList<>(List.of("<white>" + Msg.escape(id), "<gray>Retire l'item de la bibliothèque.",
                 "<red>Définitif : pas de retour en arrière."));
         if (e.distributed() > 0) {
             lore.add("");

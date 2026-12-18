@@ -7,6 +7,7 @@ import fr.andariell.itemcustomizer.edit.HeldItem;
 import fr.andariell.itemcustomizer.edit.TextEditor;
 import fr.andariell.itemcustomizer.edit.Values;
 import fr.andariell.itemcustomizer.gui.CreativeMenu;
+import fr.andariell.itemcustomizer.gui.HomeMenu;
 import fr.andariell.itemcustomizer.gui.HubMenu;
 import fr.andariell.itemcustomizer.gui.LibraryDeleteMenu;
 import fr.andariell.itemcustomizer.gui.LibraryMenu;
@@ -123,11 +124,11 @@ final class IcCommand implements TabExecutor {
         LibraryActions library = plugin.library();
         switch (sub) {
             case "menu" -> {
-                // Avec un item en main : l'éditeur. Sans : le brouillon en cours, sinon « Créer un objet ». Un
-                // animateur ne modifie rien : pour lui, la bibliothèque.
+                // Avec un item en main : l'éditeur. Sans : l'accueil. Un animateur ne modifie rien : pour lui, la
+                // bibliothèque.
                 if (!p.hasPermission(Perms.STAFF)) LibraryMenu.open(plugin, p);
                 else if (!p.getInventory().getItemInMainHand().getType().isAir()) HubMenu.open(plugin, p);
-                else if (!HubMenu.openDraft(plugin, p)) CreativeMenu.open(plugin, p, null);
+                else HomeMenu.open(plugin, p);
             }
             case "creer" -> CreativeMenu.open(plugin, p, null);
             case "info" -> info(p);
@@ -305,7 +306,7 @@ final class IcCommand implements TabExecutor {
         lines.add(" info <gray>— authenticité et protections de l'item en main");
         lines.removeIf(line -> !to.hasPermission(required(line.strip().split(" ")[0])));
         boolean staff = to.hasPermission(Perms.STAFF);
-        if (staff) lines.addFirst(" <gray>— éditeur en menu de l'item en main (sans item : création)");
+        if (staff) lines.addFirst(" <gray>— éditeur en menu de l'item en main (sans item : accueil)");
         for (String line : lines) to.sendMessage(Msg.parse("<yellow>" + l + line));
         if (staff) to.sendMessage(Msg.parse("<gray>Couleurs : <white>\\<red>\\<bold>Texte</white>, "
                 + "<white>\\<gradient:red:gold>Texte</white> ou <white>&c&lTexte"));

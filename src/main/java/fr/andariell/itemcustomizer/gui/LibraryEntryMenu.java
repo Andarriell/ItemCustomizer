@@ -12,7 +12,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -41,6 +40,7 @@ final class LibraryEntryMenu implements Menu {
     private final String id;
     /** La bibliothèque d'où l'on vient, rouverte telle qu'on l'a laissée (page, catégorie). */
     private final LibraryMenu library;
+    private final MenuLook look;
     private final Inventory inv;
     /** Moment du premier clic sur « Modifier », s'il faut confirmer (0 : rien en attente). */
     private long editAskedAt;
@@ -50,7 +50,8 @@ final class LibraryEntryMenu implements Menu {
         this.player = player;
         this.id = id;
         this.library = library;
-        this.inv = Bukkit.createInventory(this, SIZE, Msg.parse("<dark_aqua><bold>Bibliothèque : <id>", Msg.ph("id", id)));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, SIZE, Msg.parse("<dark_aqua><bold>Bibliothèque : <id>", Msg.ph("id", id)));
     }
 
     void open() {
@@ -99,7 +100,7 @@ final class LibraryEntryMenu implements Menu {
 
     private void render(ItemLibrary.Entry e) {
         inv.clear();
-        for (int i = 0; i < SIZE; i++) inv.setItem(i, Icons.filler());
+        for (int i = 0; i < SIZE; i++) inv.setItem(i, look.filler());
         inv.setItem(PREVIEW, LibraryMenu.display(plugin, e, plugin.origins().of(e.item()), List.of()));
 
         boolean confirm = editPending();
@@ -137,7 +138,7 @@ final class LibraryEntryMenu implements Menu {
                 "<dark_gray>Les exemplaires donnés restent",
                 "<dark_gray>chez les joueurs.", "",
                 "<yellow>Clic : supprimer (à confirmer)"));
-        for (int slot : new int[]{EDIT, LIMIT, BREWING, DELETE}) if (!offered(slot)) inv.setItem(slot, Icons.filler());
+        for (int slot : new int[]{EDIT, LIMIT, BREWING, DELETE}) if (!offered(slot)) inv.setItem(slot, look.filler());
         inv.setItem(BACK, Icons.of(Material.ARROW, "<yellow>« Retour à la bibliothèque"));
         inv.setItem(CLOSE, Icons.of(Material.BARRIER, "<red>Fermer"));
         ItemStack resume = ResumeButton.icon(plugin, player);

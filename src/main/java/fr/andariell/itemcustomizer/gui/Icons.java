@@ -1,20 +1,26 @@
 package fr.andariell.itemcustomizer.gui;
 
+import fr.andariell.itemcustomizer.ItemCustomizerPlugin;
 import fr.andariell.itemcustomizer.action.ActionStore;
+import fr.andariell.itemcustomizer.pack.MenuButton;
 import fr.andariell.itemcustomizer.text.Msg;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Petits constructeurs d'icônes pour les menus. */
+/** Petits constructeurs d'icônes pour les menus. Toutes sont des boutons ({@link MenuButton}), sauf la case vide. */
 final class Icons {
 
     /** Composants qui ajoutent leurs propres lignes à l'infobulle. */
@@ -37,6 +43,10 @@ final class Icons {
 
     /** Icône avec un nom et une description déjà construits (texte saisi par un joueur, par exemple). */
     static ItemStack of(Material m, Component name, List<Component> lore) {
+        return MenuButton.mark(plain(m, name, lore));
+    }
+
+    private static ItemStack plain(Material m, Component name, List<Component> lore) {
         ItemStack it = new ItemStack(m);
         it.editMeta(meta -> {
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
@@ -51,6 +61,23 @@ final class Icons {
     static ItemStack bare(ItemStack it) {
         it.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay().hiddenComponents(STATS).build());
         return it;
+    }
+
+    /** Un effet de potion : son icône si ce joueur a un pack qui la contient, sinon une fiole. */
+    static ItemStack effect(Player viewer, PotionEffectType type, Component name, List<Component> lore) {
+        return effect(viewer, type.key(), bare(of(Material.POTION, name, lore)));
+    }
+
+    /**
+     * Donne à {@code icon} l'image de cet effet si ce joueur a un pack qui la contient ; sinon elle reste telle quelle (le jeu
+     * montrerait un cube violet et noir).
+     */
+    static ItemStack effect(Player viewer, Key effect, ItemStack icon) {
+        if (effect.namespace().equals(Key.MINECRAFT_NAMESPACE)
+                && JavaPlugin.getPlugin(ItemCustomizerPlugin.class).pack().effects(viewer)) {
+            icon.setData(DataComponentTypes.ITEM_MODEL, Key.key("itemcustomizer", "effet/" + effect.value()));
+        }
+        return icon;
     }
 
     static ItemStack glow(ItemStack it, boolean glow) {
@@ -69,7 +96,7 @@ final class Icons {
     }
 
     static ItemStack filler() {
-        return of(Material.BLACK_STAINED_GLASS_PANE, " ");
+        return plain(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "), List.of());
     }
 
     /**

@@ -12,6 +12,7 @@ import fr.andariell.itemcustomizer.brewing.RecipeFileException;
 import fr.andariell.itemcustomizer.edit.Values;
 import fr.andariell.itemcustomizer.integration.BrewingIngredients;
 import fr.andariell.itemcustomizer.library.ItemLibrary;
+import fr.andariell.itemcustomizer.pack.MenuButton;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -340,7 +341,7 @@ final class RecipeStepMenu extends RecipeEditMenu {
                         : "<gold>Pas encore un ingrédient : il le devient."));
                 lore.add(Msg.item("<yellow>Clic : ajouter"));
             }
-            ItemStack icon = e.copy(1);
+            ItemStack icon = MenuButton.mark(e.copy(1));
             icon.resetData(DataComponentTypes.TOOLTIP_DISPLAY); // une infobulle masquée cacherait les instructions
             icon.editMeta(meta -> meta.lore(lore));
             options.add(new PickerMenu.Option<>(icon, e.id()));

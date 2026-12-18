@@ -2,7 +2,6 @@ package fr.andariell.itemcustomizer.gui;
 
 import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.text.Msg;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -29,6 +28,7 @@ final class PickerMenu<T> implements Menu {
     private final List<Option<T>> options;
     private final Consumer<T> onPick;
     private final Runnable onBack;
+    private final MenuLook look;
     private final Inventory inv;
     private int page;
 
@@ -38,7 +38,8 @@ final class PickerMenu<T> implements Menu {
         this.options = List.copyOf(options);
         this.onPick = onPick;
         this.onBack = onBack;
-        this.inv = Bukkit.createInventory(this, 54, Msg.parse(title));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, 54, Msg.parse(title));
     }
 
     void open() {
@@ -54,7 +55,7 @@ final class PickerMenu<T> implements Menu {
         inv.clear();
         int from = page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && from + i < options.size(); i++) inv.setItem(i, options.get(from + i).icon());
-        for (int i = PER_PAGE; i < 54; i++) inv.setItem(i, Icons.filler());
+        for (int i = PER_PAGE; i < 54; i++) inv.setItem(i, look.filler());
         if (page > 0) inv.setItem(PREV, Icons.of(Material.ARROW, "<yellow>« Page précédente"));
         if (page < pages() - 1) inv.setItem(NEXT, Icons.of(Material.ARROW, "<yellow>Page suivante »"));
         inv.setItem(BACK, Icons.of(Material.OAK_DOOR, "<yellow>Retour",

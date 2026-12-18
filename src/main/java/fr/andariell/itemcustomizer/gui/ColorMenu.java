@@ -5,7 +5,6 @@ import fr.andariell.itemcustomizer.text.Msg;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.DyedItemColor;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
@@ -64,6 +63,7 @@ final class ColorMenu implements Menu {
     private final boolean resettable;
     private final Consumer<Color> onPick;
     private final Runnable onFine, onChat, onBack;
+    private final MenuLook look;
     private final Inventory inv;
 
     /**
@@ -79,7 +79,8 @@ final class ColorMenu implements Menu {
         this.onFine = onFine;
         this.onChat = onChat;
         this.onBack = onBack;
-        this.inv = Bukkit.createInventory(this, SIZE, Msg.parse(title));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, SIZE, Msg.parse(title));
     }
 
     /** Armure en cuir teinte : l'aperçu le plus fidèle d'une couleur dans un menu. */
@@ -98,7 +99,7 @@ final class ColorMenu implements Menu {
     }
 
     private void render() {
-        for (int i = 0; i < SIZE; i++) inv.setItem(i, Icons.filler());
+        for (int i = 0; i < SIZE; i++) inv.setItem(i, look.filler());
         for (int i = 0; i < PALETTE.size(); i++) {
             Swatch s = PALETTE.get(i);
             boolean chosen = s.color().equals(current);

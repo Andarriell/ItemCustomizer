@@ -36,8 +36,8 @@ final class RecipeLoreMenu extends RecipeLinesMenu {
     }
 
     @Override
-    protected Material icon() {
-        return Material.PAPER;
+    protected ItemStack icon(Graded line, List<Component> lore) {
+        return Icons.of(Material.PAPER, name(line), lore);
     }
 
     @Override

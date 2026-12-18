@@ -24,6 +24,7 @@ import fr.andariell.itemcustomizer.integration.ItemOrigins;
 import fr.andariell.itemcustomizer.library.ItemLibrary;
 import fr.andariell.itemcustomizer.library.LibraryActions;
 import fr.andariell.itemcustomizer.library.Souvenirs;
+import fr.andariell.itemcustomizer.pack.ServerPack;
 import fr.andariell.itemcustomizer.text.Msg;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
@@ -67,6 +68,8 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
     private final BrewingIngredients ingredients = new BrewingIngredients();
     /** Items proposés par « Créer un objet » (creation.yml). */
     private volatile ItemCatalog catalog;
+    /** Pack de ressources : décor des menus et cadres d'infobulle, pour ceux qui l'ont chargé. */
+    private ServerPack pack;
     /** Charte de rareté (raretes.yml). */
     private volatile List<Rarities.Tier> rarities = List.of();
 
@@ -112,6 +115,9 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(chat, this);
         getServer().getPluginManager().registerEvents(drafts, this);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
+        pack = new ServerPack(this, () -> settings.pack());
+        getServer().getPluginManager().registerEvents(pack, this);
+        pack.refresh();
         getServer().getPluginManager().registerEvents(new ActionListener(actionStore,
                 new ActionRunner(() -> settings.commands(), getLogger()), () -> settings.commands(), msg, getLogger()), this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(actionStore), this);
@@ -139,6 +145,7 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) p.closeInventory();
         }
+        if (pack != null) pack.close();
         if (passives != null) passives.clear();
         if (library != null) library.shutdown(); // termine l'écriture en cours de bibliotheque.yml
     }
@@ -151,6 +158,7 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         loadCatalog();
         loadRarities();
         integrations.setup();
+        pack.refresh();
         getLogger().info("Rechargé. " + StartupBanner.summary(this));
     }
 
@@ -251,6 +259,7 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
     public ItemOrigins origins() { return origins; }
     public Integrations integrations() { return integrations; }
     public RecipeDesk recipes() { return recipes; }
+    public ServerPack pack() { return pack; }
 
     public ItemCatalog catalog() { return catalog; }
     public List<Rarities.Tier> rarities() { return rarities; }

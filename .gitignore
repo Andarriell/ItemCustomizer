@@ -8,6 +8,9 @@ out/
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 
+# Packs de ressources : chacun fait le sien (voir README), aucun n'est dans le dépôt
+*.zip
+
 # Éditeurs
 .idea/
 *.iml

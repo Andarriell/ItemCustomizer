@@ -125,7 +125,7 @@ final class Pickers {
         RegistryAccess.registryAccess().getRegistry(RegistryKey.MOB_EFFECT).stream()
                 .sorted(Comparator.comparing(t -> t.getKey().asString()))
                 .forEach(t -> {
-                    ItemStack icon = Icons.of(Material.POTION, effectName(t), List.of(
+                    ItemStack icon = Icons.effect(player, t, effectName(t), List.of(
                             Msg.item("<dark_gray>" + t.getKey().asString()),
                             Component.empty(),
                             Component.text("Clic : choisir", NamedTextColor.YELLOW)));

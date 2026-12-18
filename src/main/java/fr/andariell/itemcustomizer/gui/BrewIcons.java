@@ -12,6 +12,7 @@ import fr.andariell.itemcustomizer.brewing.Grade;
 import fr.andariell.itemcustomizer.brewing.Graded;
 import fr.andariell.itemcustomizer.brewing.Quality;
 import fr.andariell.itemcustomizer.edit.Values;
+import fr.andariell.itemcustomizer.pack.MenuButton;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -23,6 +24,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Color;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 
@@ -145,6 +147,13 @@ final class BrewIcons {
                 .decoration(TextDecoration.ITALIC, false);
     }
 
+    /** L'icône d'un effet d'une recette, avec ces lignes sous son nom ; une fiole s'il est illisible. */
+    static ItemStack effectIcon(Player viewer, String raw, List<Component> lore) {
+        BrewEffect e = BrewEffect.read(raw);
+        PotionEffectType type = e == null ? null : effectType(e.type());
+        return type == null ? Icons.of(Material.POTION, effect(raw), lore) : Icons.effect(viewer, type, effect(raw), lore);
+    }
+
     @SuppressWarnings("deprecation") // la même recherche que TheBrewingProject (accepte aussi les anciens noms)
     static PotionEffectType effectType(String name) {
         return PotionEffectType.getByName(name);
@@ -223,7 +232,7 @@ final class BrewIcons {
         if (it == null || it.isEmpty()) {
             return Icons.of(id.startsWith("brewery:") ? Material.POTION : Material.BARRIER, name, lore);
         }
-        it = it.asOne();
+        it = MenuButton.mark(it.asOne());
         it.resetData(DataComponentTypes.TOOLTIP_DISPLAY); // une infobulle masquée cacherait les instructions
         it.editMeta(meta -> {
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));

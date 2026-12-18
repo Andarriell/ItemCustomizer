@@ -94,7 +94,7 @@ final class RarityMenu extends EditorMenu {
                 lore.add(Msg.item(active ? "<green>Palier actuel <gray>(clic : réappliquer)" : "<yellow>Clic : appliquer"));
             }
             ItemStack icon = Icons.of(active ? Material.NETHER_STAR : Material.AMETHYST_SHARD, ItemText.parse(t.name()), lore);
-            button(SLOTS[i], Icons.glow(icon, active), c -> set(t));
+            button(SLOTS[i], Icons.glow(TextEditor.showTier(icon, t), active), c -> set(t));
         }
 
         if (current != null) {

@@ -2,7 +2,6 @@ package fr.andariell.itemcustomizer.gui;
 
 import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.text.Msg;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -112,6 +111,7 @@ final class ValueMenu implements Menu {
     private final Consumer<long[]> onHeaderClick;
     private final Consumer<long[]> onConfirm;
     private final Runnable onBack;
+    private final MenuLook look;
     private final Inventory inv;
     private final int size;
 
@@ -130,7 +130,8 @@ final class ValueMenu implements Menu {
         this.onConfirm = onConfirm;
         this.onBack = onBack;
         this.size = 9 * (fields.size() + 2);
-        this.inv = Bukkit.createInventory(this, size, Msg.parse(title));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, size, Msg.parse(title));
     }
 
     void open() {
@@ -169,7 +170,7 @@ final class ValueMenu implements Menu {
     }
 
     private void render() {
-        for (int i = 0; i < size; i++) inv.setItem(i, Icons.filler());
+        for (int i = 0; i < size; i++) inv.setItem(i, look.filler());
         long[] values = values();
         if (header != null) inv.setItem(HEADER, header.apply(values));
 

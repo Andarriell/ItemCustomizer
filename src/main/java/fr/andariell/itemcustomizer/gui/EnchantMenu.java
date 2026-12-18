@@ -32,7 +32,7 @@ final class EnchantMenu extends EditorMenu {
     static final int MAX_DURABILITY = 100_000;
 
     EnchantMenu(ItemCustomizerPlugin plugin, EditTarget target) {
-        super(plugin, target, "<dark_aqua><bold>Enchantements et durabilité");
+        super(plugin, target, "<dark_aqua><bold>Enchantements, durabilité");
     }
 
     /** Composant modifié : enchantements stockés pour un livre enchanté, enchantements actifs sinon. */

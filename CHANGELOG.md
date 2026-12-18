@@ -6,6 +6,62 @@ Toutes les versions d'ItemCustomizer, de la plus récente à la première. Les c
 Les jars publiés sont dans les [releases](https://github.com/Andarriell/ItemCustomizer/releases). Les versions antérieures à
 la 0.23.2 ont servi aux essais et n'y sont pas.
 
+## 0.34.0 — 2026-12-18
+
+### Ajouté
+- Pack de ressources : `infobulle-menus`, un cadre d'infobulle pour les boutons des menus. L'item qu'on édite et ceux de la
+  bibliothèque gardent la leur, celle que verront les joueurs.
+- Menu « Rareté » : avec un pack qui a les cadres de palier, chaque palier montre le sien avant d'être choisi.
+
+**En mettant à jour** : rien à faire, le réglage s'ajoute à la partie `pack` de `config.yml`, vide : les boutons gardent l'infobulle
+ordinaire. Le cadre demande un pack prévu pour, décrit dans le README.
+
+## 0.33.0 — 2026-12-18
+
+### Ajouté
+- Pack de ressources : `couleur-titre`, la couleur des titres sur le décor des menus. Ils étaient toujours beige clair, donc
+  illisibles sur un décor clair. Le titre d'une suppression reste rouge, plus clair ou plus foncé selon cette couleur.
+
+**En mettant à jour** : rien à faire, le réglage s'ajoute à la partie `pack` de `config.yml` avec la couleur d'avant.
+
+## 0.32.0 — 2026-12-18
+
+### Modifié
+- `/icustom`, main vide, ouvre un accueil : « Créer un objet », « Bibliothèque », « Items des plugins ». Avant, la liste des items de
+  base s'ouvrait directement. Elle reste accessible d'un coup avec `/icustom creer`.
+- Un item en cours n'est plus rouvert d'office par `/icustom` : il a sa case dans l'accueil.
+
+## 0.31.0 — 2026-12-18
+
+### Ajouté
+- Attributs : chacun a sa propre icône. Plus de la moitié n'avaient qu'une feuille de papier.
+- Pack de ressources : `effets: true` remplace les fioles des menus par l'icône de chaque effet (attributs compris, quand un effet
+  veut dire la même chose).
+- Pack de ressources : `titre-centre: true` met le nom et le palier au milieu de l'infobulle, avec plus de place sous l'ornement
+  du haut.
+
+### Modifié
+- Attributs : l'infobulle d'une icône ne montre plus les caractéristiques de l'item qui sert d'image.
+
+**En mettant à jour** : les deux réglages s'ajoutent à la partie `pack` de `config.yml`, sur `false`. Ils demandent un pack prévu pour,
+décrit dans le README.
+
+## 0.30.0 — 2026-12-18
+
+### Ajouté
+- Pack de ressources, facultatif et éteint au départ, réglé dans `config.yml`, partie `pack`. Ce qu'il doit contenir est dans le
+  README. Il peut apporter :
+  - un décor autour des menus du plugin ;
+  - un cadre d'infobulle par palier de rareté. Les items déjà créés en profitent : le cadre n'est pas écrit dans l'item, il est
+    ajouté à ce que le serveur envoie.
+- Qui n'a pas chargé le pack garde les menus et les infobulles de Minecraft. `obligatoire: true` en fait une condition pour entrer.
+
+### Modifié
+- Confirmation de suppression : le bouton « Oui, supprimer » rappelle l'identifiant de l'item.
+
+**En mettant à jour** : rien à faire, la partie `pack` s'ajoute toute seule à la fin de `config.yml`, vide. La partie `decor` de la
+0.29.0, restée une version d'essai, devient `pack` : y recopier `adresse` et `sha1`, et mettre `menus: true`.
+
 ## 0.28.1 — 2026-12-17
 
 ### Ajouté

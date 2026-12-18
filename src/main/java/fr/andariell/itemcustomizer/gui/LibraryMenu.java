@@ -12,7 +12,6 @@ import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -42,6 +41,7 @@ public final class LibraryMenu implements Menu {
 
     private final ItemCustomizerPlugin plugin;
     private final Player player;
+    private final MenuLook look;
     private final Inventory inv;
     /** Identifiants affichés, dans l'ordre des cases (la bibliothèque a pu changer depuis l'affichage). */
     private final List<String> shown = new ArrayList<>();
@@ -60,7 +60,8 @@ public final class LibraryMenu implements Menu {
         this.plugin = plugin;
         this.player = player;
         this.onBack = onBack;
-        this.inv = Bukkit.createInventory(this, 54, Msg.parse("<dark_aqua><bold>Bibliothèque d'items"));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, 54, Msg.parse("<dark_aqua><bold>Bibliothèque d'items"));
     }
 
     public static void open(ItemCustomizerPlugin plugin, Player player) {
@@ -130,7 +131,7 @@ public final class LibraryMenu implements Menu {
             shown.add(e.id());
             inv.setItem(i, display(plugin, e, origins.get(e.id()), hints(e)));
         }
-        ItemStack filler = deleting ? Icons.of(Material.RED_STAINED_GLASS_PANE, "<red>Choisis l'item à supprimer") : Icons.filler();
+        ItemStack filler = deleting ? Icons.of(Material.RED_STAINED_GLASS_PANE, "<red>Choisis l'item à supprimer") : look.filler();
         for (int i = PER_PAGE; i < 54; i++) inv.setItem(i, filler);
         if (page > 0) inv.setItem(PREV, Icons.of(Material.ARROW, "<yellow>« Page précédente"));
         if (page < pages - 1) inv.setItem(NEXT, Icons.of(Material.ARROW, "<yellow>Page suivante »"));

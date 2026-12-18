@@ -50,3 +50,31 @@ origines:
   # (anti-duplication, verrous, boutiques...), sinon ses items « normaux » seraient rangés à son nom.
   # Ex. : ignorer: ["antidupe", "monplugin"]
   ignorer: []
+
+# Pack de ressources (facultatif) : décor des menus du plugin, icônes d'effets et cadres d'infobulle. Vide : aucun pack.
+# Seul celui qui a chargé le pack voit ces textures. Les autres gardent l'apparence de Minecraft.
+# Aucun pack n'est fourni ; ce qu'il doit contenir est dans le README.
+pack:
+  # Adresse du zip, que le jeu de chacun télécharge : https://... (elle est donc connue de ceux à qui le pack est proposé).
+  adresse: ""
+  # Empreinte SHA-1 du zip : 40 chiffres et lettres, donnés par l'hébergeur. À changer avec le fichier, sinon le jeu refuse le pack.
+  sha1: ""
+  # true : qui refuse le pack ne peut pas entrer. false : il entre, sans ces textures.
+  obligatoire: false
+  # true si le pack contient le décor des menus. Sans cadre de palier, le pack n'est proposé qu'à ceux qui ouvrent ces menus
+  # (itemcustomizer.animateur ou plus).
+  menus: false
+  # Couleur des titres sur ce décor, entre guillemets : claire sur un bandeau sombre, foncée sur un bandeau clair.
+  couleur-titre: "#F3E2C0"
+  # true si le pack contient une icône par effet de potion : elle remplace la fiole dans les menus.
+  effets: false
+  # Paliers de raretes.yml dont le pack contient le cadre d'infobulle. Ex. : [commun, rare, epique]
+  infobulles: []
+  # Largeurs dessinées pour ces cadres. Vide : un seul cadre par palier, étiré. À remplir si le cadre a un ornement au milieu.
+  largeurs: []
+  # Largeurs dessinées du cadre d'infobulle des boutons de menu, si le pack en contient un. Ex. : [100, 170, 240]. Vide : infobulle
+  # ordinaire. Un objet montré pour lui-même (édité, en bibliothèque) et les paliers de rareté gardent la leur.
+  infobulle-menus: []
+  # true si le pack contient aussi la police « itemcustomizer:nom » : le nom et le palier sont mis au milieu du cadre, le nom un peu
+  # plus bas, avec une ligne vide dessous. Demande des largeurs.
+  titre-centre: false

@@ -4,7 +4,6 @@ import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.ItemCustomizerPlugin;
 import fr.andariell.itemcustomizer.edit.Values;
 import fr.andariell.itemcustomizer.text.Msg;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -31,13 +30,15 @@ abstract class ButtonMenu implements Menu {
 
     protected final ItemCustomizerPlugin plugin;
     protected final Player player;
+    private final MenuLook look;
     private final Inventory inv;
     private final Map<Integer, Consumer<ClickType>> buttons = new HashMap<>();
 
     protected ButtonMenu(ItemCustomizerPlugin plugin, Player player, String title) {
         this.plugin = plugin;
         this.player = player;
-        this.inv = Bukkit.createInventory(this, SIZE, Msg.parse(title));
+        this.look = MenuLook.of(player);
+        this.inv = look.inventory(this, SIZE, Msg.parse(title));
     }
 
     /** Place les boutons du menu avec {@link #button}. */
@@ -97,7 +98,7 @@ abstract class ButtonMenu implements Menu {
 
     private void render() {
         buttons.clear();
-        for (int i = 0; i < SIZE; i++) inv.setItem(i, Icons.filler());
+        for (int i = 0; i < SIZE; i++) inv.setItem(i, look.filler());
         ItemStack preview = preview();
         if (preview != null) inv.setItem(PREVIEW, preview);
         Runnable back = onBack();

@@ -4,6 +4,7 @@ import fr.andariell.itemcustomizer.ItemCustomizerPlugin;
 import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.edit.DraftItem;
 import fr.andariell.itemcustomizer.edit.EditTarget;
+import fr.andariell.itemcustomizer.pack.MenuButton;
 import fr.andariell.itemcustomizer.text.Msg;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -49,7 +50,7 @@ final class ResumeButton {
         lore.add(Component.empty());
         lore.add(Msg.item("<yellow>Clic : revenir à cet item"));
         Component name = Msg.item("<gold><bold>Item en cours :</bold> <white><n>", Msg.ph("n", current.effectiveName()));
-        ItemStack it = Icons.bare(current.asOne());
+        ItemStack it = MenuButton.mark(Icons.bare(current.asOne()));
         it.editMeta(meta -> {
             meta.displayName(name.decoration(TextDecoration.ITALIC, false));
             meta.lore(lore);

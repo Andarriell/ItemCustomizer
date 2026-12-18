@@ -34,8 +34,8 @@ final class RecipeEffectsMenu extends RecipeLinesMenu {
     }
 
     @Override
-    protected Material icon() {
-        return Material.POTION;
+    protected ItemStack icon(Graded line, List<Component> lore) {
+        return BrewIcons.effectIcon(player, line.text(), lore);
     }
 
     @Override
@@ -61,8 +61,8 @@ final class RecipeEffectsMenu extends RecipeLinesMenu {
             fields.add(duration("Durée au moins", e.minSeconds()));
             fields.add(duration("Durée au plus", e.maxSeconds()));
         }
-        adjust("<dark_aqua><bold>Réglage de l'effet", fields, v -> Icons.of(Material.POTION,
-                BrewIcons.effect(effect(e.type(), v).raw()), List.of()), null, v -> {
+        adjust("<dark_aqua><bold>Réglage de l'effet", fields, v ->
+                BrewIcons.effectIcon(player, effect(e.type(), v).raw(), List.of()), null, v -> {
             set(index, new Graded(line.grade(), effect(e.type(), v).raw()));
             return true;
         }, onBack);
