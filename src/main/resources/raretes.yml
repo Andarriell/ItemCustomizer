@@ -3,13 +3,17 @@
 # Dès que vous l'avez modifié, ce fichier est à vous : une mise à jour du plugin ne l'écrase plus.
 # Après une modification : /itemcustomizer reload
 #
-# Pour chaque palier (identifiant en a-z 0-9 _ -, 14 paliers au plus, affichés dans cet ordre) :
-#   nom        nom du palier dans le menu (couleurs MiniMessage)
+# Un item a un palier, un ajout (« en-plus »), ou les deux : « Primordial » et « Maudit » par exemple.
 #
-# Appliqué en choisissant le palier (le nom de l'item ne change pas) :
+# Pour chacun (identifiant en a-z 0-9 _ -, 14 paliers et 7 ajouts au plus, affichés dans cet ordre) :
+#   nom        son nom dans le menu (couleurs MiniMessage)
+#   en-plus    true : un ajout, posé en plus du palier de l'item (ou seul) ; false ou absent : un palier
+#
+# Appliqué en le choisissant (le nom de l'item ne change pas) :
 #   entete     ligne ajoutée en haut de la description ("" ou absent : aucune)
-#   pied       ligne ajoutée en bas de la description, après une ligne vide ("" ou absent : aucune)
-#   brillance  true : l'item brille ; false : il ne brille jamais ; absent : inchangé
+#   pied       ligne ajoutée en bas de la description, après une ligne vide ("" ou absent : aucune) ; celle de l'ajout vient
+#              sous celle du palier
+#   brillance  true : l'item brille ; false : il ne brille jamais ; absent : inchangé. L'ajout l'emporte sur le palier
 #
 # Appliqué au nom seulement si le joueur le demande (« Style du nom », case « Assortir à la rareté ») :
 #   style-nom  balises placées devant le nom : sa couleur, son dégradé (le texte du nom est gardé)
@@ -77,17 +81,20 @@ raretes:
     pied: "<gradient:#8A66FF:#4AD9FF:#B8FFF0><bold>✦✦✦✦✦✦ Astral"
     brillance: true
 
-  # À part, sans étoiles : ils disent ce qu'est l'objet, pas s'il est plus rare qu'un autre.
+  # En plus d'un palier, ou seuls. Sans étoiles : ils disent ce qu'est l'objet, pas s'il est plus rare qu'un autre.
   unique:
     nom: "<gradient:#12E0BE:#7DFFE6><bold>Unique"
+    en-plus: true
     style-nom: "<gradient:#12E0BE:#7DFFE6><bold>"
     pied: "<gradient:#12E0BE:#7DFFE6><bold>◆ Unique"
     brillance: true
   evenement:
     nom: "<gradient:#FF5CC0:#FF9BDA>Événement"
+    en-plus: true
     style-nom: "<gradient:#FF5CC0:#FF9BDA>"
     pied: "<gradient:#FF5CC0:#FF9BDA>◆ Événement"
   maudit:
     nom: "<gradient:#D08A3C:#9A6428>Maudit"
+    en-plus: true
     style-nom: "<gradient:#D08A3C:#9A6428>"
     pied: "<gradient:#D08A3C:#9A6428>◆ Maudit"

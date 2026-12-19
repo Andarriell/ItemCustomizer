@@ -5,7 +5,9 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextDecoration;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -48,7 +50,22 @@ public final class TextWidth {
      * police compte pour 0 : sa largeur dépend du client.
      */
     public static int of(Component text) {
-        return of(text, false);
+        return lines(text).stream().mapToInt(width -> width).sum();
+    }
+
+    /**
+     * Nombre de lignes de ce texte dans une fenêtre de cette largeur, à une près pour un long paragraphe : le jeu coupe
+     * entre deux mots.
+     */
+    public static int rows(Component text, int width) {
+        return lines(text).stream().mapToInt(line -> Math.max(1, Math.ceilDiv(line, width))).sum();
+    }
+
+    /** Largeur de chaque ligne. */
+    private static List<Integer> lines(Component text) {
+        List<Integer> lines = new ArrayList<>(List.of(0));
+        measure(text, false, lines);
+        return lines;
     }
 
     /**
@@ -62,13 +79,18 @@ public final class TextWidth {
                 && c.children().stream().allMatch(TextWidth::known);
     }
 
-    private static int of(Component c, boolean inherited) {
+    private static void measure(Component c, boolean inherited, List<Integer> lines) {
         Key font = c.font();
-        if (font != null && !font.equals(GAME_FONT)) return 0;
+        if (font != null && !font.equals(GAME_FONT)) return;
         TextDecoration.State state = c.decoration(TextDecoration.BOLD);
         boolean bold = state == TextDecoration.State.NOT_SET ? inherited : state == TextDecoration.State.TRUE;
-        int width = c instanceof TextComponent t ? of(t.content(), bold) : 0;
-        for (Component child : c.children()) width += of(child, bold);
-        return width;
+        if (c instanceof TextComponent t) {
+            String[] parts = t.content().split("\n", -1);
+            for (int i = 0; i < parts.length; i++) {
+                if (i > 0) lines.add(0);
+                lines.set(lines.size() - 1, lines.getLast() + of(parts[i], bold));
+            }
+        }
+        for (Component child : c.children()) measure(child, bold, lines);
     }
 }

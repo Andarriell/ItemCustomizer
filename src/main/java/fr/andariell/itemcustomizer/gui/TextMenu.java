@@ -2,7 +2,6 @@ package fr.andariell.itemcustomizer.gui;
 
 import fr.andariell.itemcustomizer.ItemCustomizerPlugin;
 import fr.andariell.itemcustomizer.edit.EditTarget;
-import fr.andariell.itemcustomizer.edit.Rarities;
 import fr.andariell.itemcustomizer.edit.TextEditor;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
@@ -27,7 +26,7 @@ import java.util.List;
  */
 final class TextMenu extends EditorMenu {
 
-    private static final int NAME = 10, STYLE = 11, ADD = 12, WHOLE = 13, CLEAR = 16, INFO = 49;
+    private static final int NAME = 10, STYLE = 11, ADD = 12, CLEAR = 16, INFO = 49;
     /** Une feuille par ligne de description, sur 3 rangées (= {@link ItemText#MAX_LORE_LINES}). */
     private static final int LINES_START = 18, LINES_SHOWN = ItemText.MAX_LORE_LINES;
 
@@ -76,26 +75,14 @@ final class TextMenu extends EditorMenu {
                 "<yellow>Clic : ouvrir"), name == null ? null : c -> TextStyleMenu.name(plugin, target, this::open).open());
 
         boolean full = lore.size() >= max;
-        button(ADD, Icons.of(Material.FEATHER, "<white><bold>Ajouter une ligne",
-                "<gray>Lignes : <white>" + lore.size() + "/" + max,
+        String count = "<gray>Lignes : <white>" + lore.size() + "/" + max;
+        button(ADD, Icons.of(Material.FEATHER, "<white><bold>Ajouter une ligne", full
+                ? List.of(count, "", "<red>Description complète.")
+                : List.of(count, "",
+                "<gray>La description s'ouvre, avec une ligne",
+                "<gray>vide déjà numérotée à la fin.",
                 "",
-                full ? "<red>Description complète." : "<yellow>Clic gauche <gray>: écrire une ligne",
-                full ? "" : "<yellow>Clic droit <gray>: ajouter une ligne vide"), click -> {
-            if (click.isRightClick()) {
-                texts.addLine(target, -1, "");
-                refresh();
-            } else if (click.isLeftClick()) {
-                ask(newLine("Nouvelle ligne, à la fin"), text -> texts.addLine(target, -1, text));
-            }
-        });
-
-        button(WHOLE, Icons.of(Material.WRITABLE_BOOK, "<white><bold>Tout écrire",
-                "<gray>Toute la description dans une seule",
-                "<gray>fenêtre, une ligne par ligne, avec les",
-                "<gray>numéros. Chaque ligne garde ses effets.",
-                tier.isEmpty() ? "" : "<gray>Celles de la rareté ne bougent pas.",
-                "",
-                "<yellow>Clic : ouvrir"), click -> writeLore());
+                "<yellow>Clic : écrire")), full ? null : click -> writeLore(true, this::open));
 
         if (own > 0) {
             button(CLEAR, Icons.of(Material.BUCKET, "<red><bold>Vider la description",
@@ -116,15 +103,14 @@ final class TextMenu extends EditorMenu {
                 continue;
             }
             int line = i;
-            button(LINES_START + i, lineIcon(lore.get(i), i, tier.get(i)), click -> lineClick(item, line, click));
+            button(LINES_START + i, lineIcon(lore.get(i), i, tier.get(i)), click -> lineClick(item, line, tier.get(line), click));
         }
 
         button(INFO, Icons.of(Material.BOOK, "<gold><bold>Nom et description",
-                "<gray>Le texte s'écrit dans une fenêtre, une",
-                "<gray>ligne à la fois ou toutes ensemble",
-                "<gray>(« Tout écrire »). Couleur, dégradé et",
-                "<gray>gras se règlent sans balises : « Style »",
-                "<gray>pour le nom, clic droit pour une ligne.",
+                "<gray>Toute la description s'écrit dans une seule",
+                "<gray>fenêtre. Couleur, dégradé et gras se",
+                "<gray>règlent sans balises : « Style » pour le",
+                "<gray>nom, clic droit pour une ligne.",
                 "<dark_gray>Les balises restent possibles :",
                 Question.COLORS,
                 "<gray>Seules les couleurs et la mise en forme",
@@ -133,72 +119,51 @@ final class TextMenu extends EditorMenu {
                 "<dark_gray>Appliqué tout de suite à l'item édité."), null);
     }
 
-    private static Question newLine(String title) {
-        return Question.colored(title, "Texte de la ligne", null, NamedTextColor.DARK_PURPLE);
-    }
-
-    private void lineClick(ItemStack item, int line, ClickType click) {
-        TextEditor texts = plugin.texts();
-        if (click.isShiftClick() && click.isRightClick()) {
-            ask(newLine("Nouvelle ligne, au-dessus de la ligne " + (line + 1)), text -> texts.addLine(target, line, text));
-        } else if (click.isShiftClick()) {
-            texts.removeLine(target, line);
-            refresh();
-        } else if (click.isRightClick()) {
+    private void lineClick(ItemStack item, int line, boolean tier, ClickType click) {
+        if (click.isRightClick()) {
             if (TextEditor.style(item, line) != null) TextStyleMenu.item(plugin, target, line, l -> open()).open();
+        } else if (click.isShiftClick()) {
+            plugin.texts().removeLine(target, line);
+            refresh();
         } else if (click.isLeftClick()) {
-            writeLine(line);
+            if (tier) RarityMenu.open(plugin, target, this::open);
+            else writeLore(false, this::open);
         }
     }
 
     // ------------------------------------------------------------------ les fenêtres
 
-    private static final String KEEPS = "<yellow>Le texte garde ses effets ; le bouton « Effets » les change.";
-
     private void writeName() {
         ItemStack item = target.current().clone(); // tel que la fenêtre le montre, même s'il change entre-temps
         TextColor color = TextStyleMenu.nameColor(item);
         ask(Question.rendered("Nom de l'item", "Nom", TextEditor.shownName(item),
-                        typed -> TextEditor.previewName(item, typed).colorIfAbsent(color), KEEPS),
+                        typed -> TextEditor.previewName(item, typed).colorIfAbsent(color),
+                        "<yellow>Le texte garde ses effets ; le bouton « Effets » les change."),
                 text -> plugin.texts().writeName(target, text), this::open,
                 List.of(new AskDialog.Go("Effets", () -> TextStyleMenu.name(plugin, target, this::writeName).open())));
     }
 
-    private void writeLine(int line) {
-        ItemStack item = target.current().clone();
-        Rarities.Layout body = TextEditor.body(item);
-        if (line < 0 || line >= ItemText.lore(item.getItemMeta()).size()) {
-            open();
+    /**
+     * Toute la description, sauf les lignes de la rareté. {@code more} : avec une ligne de plus à écrire. {@code then} : menu
+     * d'où l'on vient, rouvert ensuite.
+     */
+    void writeLore(boolean more, Runnable then) {
+        if (!available()) {
+            explainGone();
             return;
         }
-        List<AskDialog.Go> more = new ArrayList<>();
-        for (int other : new int[]{line - 1, line + 1}) {
-            if (other < body.start() || other >= body.end()) continue; // la rareté a son propre menu
-            more.add(new AskDialog.Go(other < line ? "« Ligne précédente" : "Ligne suivante »", () -> writeLine(other)));
-        }
-        more.add(new AskDialog.Go("Effets", () -> TextStyleMenu.item(plugin, target, line,
-                l -> writeLine(l == TextStyleMenu.ALL ? line : l)).open()));
-        ask(Question.rendered("Ligne " + (line + 1) + " de la description", "Texte de la ligne", TextEditor.shownLine(item, line),
-                        typed -> TextEditor.previewLine(item, line, typed).colorIfAbsent(NamedTextColor.DARK_PURPLE), KEEPS),
-                text -> plugin.texts().writeLine(target, line, text), this::open, more);
-    }
-
-    private void writeLore() {
-        ItemStack item = target.current().clone();
-        Rarities.Layout body = TextEditor.body(item);
-        int tier = ItemText.lore(item.getItemMeta()).size() - (body.end() - body.start());
-        ask(Question.block("Description", "Texte", TextEditor.shownLore(item),
-                        Math.max(ItemText.MAX_LORE_LINES - tier, body.end() - body.start()),
+        ItemStack item = target.current().clone(); // tel que la fenêtre le montre, même s'il change entre-temps
+        ask(Question.block("Description", "Texte", TextEditor.shownLore(item, more),
                         typed -> numbered(TextEditor.previewLore(item, typed)),
-                        "<yellow>Une ligne par ligne. Chaque ligne garde ses effets ; une ligne ajoutée n'a pas besoin de numéro."),
-                text -> plugin.texts().writeLore(target, text), this::open,
-                List.of(new AskDialog.Go("Effets", this::styleLore)));
+                        "<yellow>Entrée : ajouter une ligne. Chaque ligne garde ses effets."),
+                text -> plugin.texts().writeLore(target, text), then,
+                List.of(new AskDialog.Go("Effets", () -> styleLore(then))));
     }
 
-    /** Effets de la description, en commençant par la première ligne. « Retour » revient à « Tout écrire ». */
-    private void styleLore() {
+    /** Effets de la description, en commençant par la première ligne. « Retour » revient à la fenêtre. */
+    private void styleLore(Runnable then) {
         List<Integer> own = TextEditor.ownLines(target.current());
-        TextStyleMenu.item(plugin, target, own.isEmpty() ? TextStyleMenu.ALL : own.getFirst(), l -> writeLore()).open();
+        TextStyleMenu.item(plugin, target, own.isEmpty() ? TextStyleMenu.ALL : own.getFirst(), l -> writeLore(false, then)).open();
     }
 
     /**
@@ -224,9 +189,8 @@ final class TextMenu extends EditorMenu {
         List<Component> lore = new ArrayList<>(List.of(
                 Msg.item("<dark_gray>Ligne " + (i + 1) + (tier ? " <gold>— ajoutée par la rareté" : "")),
                 Component.empty(),
-                Msg.item("<yellow>Clic gauche <gray>: modifier le texte")));
+                Msg.item("<yellow>Clic gauche <gray>: " + (tier ? "changer la rareté" : "écrire la description"))));
         if (!blank) lore.add(Msg.item("<yellow>Clic droit <gray>: effets (couleur, gras...)"));
-        lore.add(Msg.item("<yellow>Maj + clic droit <gray>: insérer une ligne au-dessus"));
         lore.add(Msg.item("<yellow>Maj + clic gauche <gray>: supprimer"));
         ItemStack it = Icons.of(Material.PAPER, name, lore);
         return Icons.numbered(it, i + 1); // le numéro de ligne se lit sur la pile

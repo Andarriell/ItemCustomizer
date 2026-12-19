@@ -36,6 +36,13 @@ class TextWidthTest {
         assertEquals(6, TextWidth.of(Component.text("a").append(Component.text("bbb").font(Key.key("autre:police")))));
     }
 
+    @Test
+    void rowsInAWindow() {
+        assertEquals(1, TextWidth.rows(Component.empty(), 100));
+        assertEquals(3, TextWidth.rows(Component.text("a\n\nb"), 100), "une ligne vide compte");
+        assertEquals(1 + 2, TextWidth.rows(Component.text("a\n").append(Component.text("Actions Actions")), 70), "trop large : deux lignes");
+    }
+
     /** Les textes écrits par la charte d'origine doivent tous pouvoir être centrés. */
     @Test
     void knownText() {

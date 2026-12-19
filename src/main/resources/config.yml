@@ -65,8 +65,11 @@ pack:
   effets: false
   # true si le pack contient des textures pour des items de la bibliothèque (voir le README) : il est proposé à tous les joueurs.
   objets: false
-  # Paliers de raretes.yml dont le pack contient le cadre d'infobulle. Ex. : [commun, rare, epique]
+  # Paliers et ajouts de raretes.yml dont le pack contient le cadre d'infobulle. Ex. : [commun, rare, epique, maudit]
   infobulles: []
+  # true si le pack contient aussi le cadre de chaque palier avec chaque ajout de cette liste (rare et maudit, epique et maudit).
+  # false : un item qui a les deux montre le cadre de son palier.
+  infobulles-combinees: false
   # Largeurs dessinées pour ces cadres. Vide : un seul cadre par palier, étiré. À remplir si le cadre a un ornement au milieu.
   largeurs: []
   # Largeurs dessinées du cadre d'infobulle des boutons de menu, si le pack en contient un. Ex. : [100, 170, 240]. Vide : infobulle

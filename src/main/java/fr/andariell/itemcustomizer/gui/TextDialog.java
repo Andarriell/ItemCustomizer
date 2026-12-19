@@ -1,5 +1,6 @@
 package fr.andariell.itemcustomizer.gui;
 
+import fr.andariell.itemcustomizer.text.TextWidth;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -29,35 +30,49 @@ final class TextDialog {
     /** Mêmes largeurs que la fenêtre du bloc de commande. */
     static final int WIDTH = 300;
     private static final int BUTTON_WIDTH = 150, COLUMNS = 2;
+    /** Sous un texte de plusieurs lignes, trois boutons tiennent sur une rangée : il faut garder de la hauteur. */
+    private static final int BLOCK_BUTTON_WIDTH = 130, BLOCK_COLUMNS = 3;
     /** Plus large pour un texte de plusieurs lignes : la même place que l'infobulle d'un item à longue description. */
     static final int WIDE = 400;
-    /** Hauteur du champ, en lignes : au-delà, il défile. */
-    private static final int LINES_MIN = 6, LINES_MAX = 12;
+    /**
+     * Hauteur entre le titre et « Annuler », en pixels d'interface, pour un écran de 1920 x 1080 au réglage automatique. Ce
+     * qui dépasse ne se voit qu'en faisant défiler, et les boutons sont tout en bas.
+     */
+    private static final int HEIGHT = 204;
+    /** Hauteur d'une ligne, marges d'un texte ou d'un champ, écart entre deux éléments, nom du champ, bouton (mesurés dans le jeu). */
+    private static final int LINE = 9, MARGINS = 8, GAP = 10, LABEL = 13, BUTTON = 20;
+    /** Hauteur du champ, en lignes : ce qu'on lui donne d'habitude, et le moins qu'on lui laisse. Au-delà, il défile. */
+    private static final int LINES = 6, LINES_MIN = 4;
     private static final String FIELD = "texte";
     /** Au-delà, une fenêtre restée ouverte ne répond plus : le serveur ne garde pas ses boutons indéfiniment. */
     private static final Duration LIFETIME = Duration.ofHours(1);
 
     /**
-     * Le champ : son nom, sa longueur, le texte déjà écrit (à corriger), le bouton qui valide, et le nombre de lignes
-     * qu'on peut y écrire.
+     * Le champ : son nom, sa longueur, le texte déjà écrit (à corriger), le bouton qui valide, et s'il a plusieurs lignes.
      */
-    record Field(String label, int maxLength, String text, String confirm, int lines) {
+    record Field(String label, int maxLength, String text, String confirm, boolean block) {
 
         Field(String label, int maxLength, String text, String confirm) {
-            this(label, maxLength, text, confirm, 1);
+            this(label, maxLength, text, confirm, false);
         }
 
         private int width() {
-            return lines > 1 ? WIDE : WIDTH;
+            return block ? WIDE : WIDTH;
         }
 
-        private DialogInput input() {
+        private int buttonWidth() {
+            return block ? BLOCK_BUTTON_WIDTH : BUTTON_WIDTH;
+        }
+
+        private DialogInput input(List<Component> explanations) {
             TextDialogInput.Builder input = DialogInput.text(FIELD, Component.text(label)).width(width()).maxLength(maxLength)
                     .initial(text.substring(0, Math.min(text.length(), maxLength)));
-            if (lines > 1) {
-                int written = (int) text.lines().count();
-                input.multiline(TextDialogInput.MultilineOptions.create(lines,
-                        9 * Math.clamp(written + 2, LINES_MIN, LINES_MAX) + 8));
+            if (block) {
+                int wanted = Math.max(LINES, (int) text.lines().count() + 2);
+                int shown = Math.max(LINES_MIN, Math.min(wanted, linesLeft(explanations)));
+                // Pas de nombre de lignes donné au client : il compte aussi ses retours automatiques, et ouvre un champ vide si
+                // le texte de départ en a déjà trop.
+                input.multiline(TextDialogInput.MultilineOptions.create(null, LINE * shown + MARGINS));
             }
             return input.build();
         }
@@ -68,6 +83,18 @@ final class TextDialog {
     }
 
     private TextDialog() {
+    }
+
+    /** Lignes qui restent à un champ de plusieurs lignes sous ces textes, sans pousser les boutons hors de l'écran. */
+    private static int linesLeft(List<Component> explanations) {
+        int used = LABEL + MARGINS + GAP + BUTTON;
+        for (Component text : explanations) used += LINE * TextWidth.rows(text, WIDE - MARGINS) + MARGINS + GAP;
+        return (HEIGHT - used) / LINE;
+    }
+
+    /** Ces textes laissent-ils assez de place à un champ de plusieurs lignes ? */
+    static boolean fits(List<Component> explanations) {
+        return linesLeft(explanations) >= LINES_MIN;
     }
 
     /**
@@ -91,10 +118,10 @@ final class TextDialog {
                 .base(DialogBase.builder(title)
                         .pause(false)
                         .body(explanations.stream().map(line -> DialogBody.plainMessage(line, field.width())).toList())
-                        .inputs(List.of(field.input()))
+                        .inputs(List.of(field.input(explanations)))
                         .build())
                 .type(extras.isEmpty() ? DialogType.confirmation(confirm, cancel)
-                        : DialogType.multiAction(actions, cancel, COLUMNS)));
+                        : DialogType.multiAction(actions, cancel, field.block() ? BLOCK_COLUMNS : COLUMNS)));
         player.showDialog(dialog);
     }
 
@@ -115,13 +142,13 @@ final class TextDialog {
 
     /** {@code answers} : le champ dont le texte est rendu, ou null pour un bouton qui n'en rend pas. */
     private static ActionButton button(Plugin plugin, Player player, String label, Field answers, Consumer<String> then) {
-        return ActionButton.builder(Component.text(label)).width(BUTTON_WIDTH).action(DialogAction.customClick(
+        return ActionButton.builder(Component.text(label)).width(answers == null ? BUTTON_WIDTH : answers.buttonWidth()).action(DialogAction.customClick(
                 (response, who) -> {
                     // Ce que renvoie le client n'est sûr de rien : champ absent, texte trop long... (vérifié ensuite).
                     String typed = answers == null ? null : response.getText(FIELD);
                     if (!plugin.isEnabled()) return; // arrêt en cours : plus de tâche possible
                     Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (player.isConnected()) then.accept(answers == null ? null : typed == null ? "" : clean(typed, answers.lines() > 1));
+                        if (player.isConnected()) then.accept(answers == null ? null : typed == null ? "" : clean(typed, answers.block()));
                     });
                 },
                 ClickCallback.Options.builder().uses(1).lifetime(LIFETIME).build())).build();

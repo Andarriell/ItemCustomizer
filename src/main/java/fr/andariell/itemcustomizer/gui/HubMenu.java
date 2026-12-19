@@ -63,8 +63,16 @@ public final class HubMenu extends EditorMenu {
 
     @Override
     protected void draw(ItemStack item) {
-        category(19, Material.NAME_TAG, "Nom et description", () -> new TextMenu(plugin, target),
-                "Nom et lignes de description", "en couleur.");
+        button(19, Icons.of(Material.NAME_TAG, "<gold><bold>Nom et description",
+                "<gray>Nom et lignes de description",
+                "<gray>en couleur.",
+                "",
+                "<yellow>Clic gauche <gray>: ouvrir le menu",
+                "<yellow>Clic droit <gray>: écrire la description"), c -> {
+            TextMenu texts = new TextMenu(plugin, target);
+            if (c.isRightClick()) texts.writeLore(false, this::open);
+            else texts.open();
+        });
         category(20, Material.PAINTING, "Apparence", () -> new AppearanceMenu(plugin, target),
                 "Brillance, rareté, modèle, couleur,", "taille de pile, infobulle.");
         category(21, Material.ENCHANTING_TABLE, "Enchantements et durabilité",

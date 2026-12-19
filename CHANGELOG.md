@@ -6,6 +6,41 @@ Toutes les versions d'ItemCustomizer, de la plus récente à la première. Les c
 Les jars publiés sont dans les [releases](https://github.com/Andarriell/ItemCustomizer/releases). Les versions antérieures à
 la 0.23.2 ont servi aux essais et n'y sont pas.
 
+## 0.39.0 — 2026-12-20
+
+### Ajouté
+- Rareté : Unique, Événement et Maudit s'ajoutent à n'importe quel palier (« Primordial » et « Maudit »), sur une ligne à eux sous celle du
+  palier. Ils peuvent toujours se mettre seuls. Dans `raretes.yml`, `en-plus: true` fait d'un palier un ajout (7 au plus).
+- Pack de ressources : `infobulles-combinees`, pour un cadre propre à chaque palier avec chaque ajout (voir le README). Sans lui, l'item montre
+  le cadre de son palier.
+
+### Modifié
+- Menu Rareté : les paliers sont en haut, les ajouts ont leur rangée en dessous. Un clic sur un ajout déjà posé le retire.
+
+### Corrigé
+- Menu Rareté : quand un item avait perdu une seule de ses deux lignes (en-tête ou pied), le menu ne le disait pas.
+
+**En mettant à jour** : rien à faire si `raretes.yml` n'a jamais été modifié, il est remplacé. Sinon il reste tel quel : pour que Unique,
+Événement et Maudit se combinent, ajouter `en-plus: true` à chacun, puis `/icustom reload`. Les items déjà créés ne changent pas.
+
+## 0.38.0 — 2026-12-19
+
+### Ajouté
+- Menu de l'objet : un clic droit sur « Nom et description » ouvre directement la description à écrire.
+
+### Modifié
+- Menu « Nom et description » : un clic gauche sur une ligne ouvre toute la description, avec ses numéros de ligne. « Ajouter une ligne »
+  aussi, avec une ligne vide déjà numérotée à la fin. La fenêtre d'une seule ligne et le bouton « Tout écrire » ont disparu.
+- Pour insérer une ligne, appuyer sur Entrée dans la fenêtre (à la place de Maj + clic droit).
+- Un clic gauche sur une ligne ajoutée par la rareté ouvre le menu Rareté. `/icustom lore modifier` peut toujours en changer le texte.
+
+### Corrigé
+- Fenêtre de la description : dès 5 lignes, le bouton « Effets » sortait de l'écran. Les trois boutons sont sur une rangée, et au-delà de
+  8 lignes le rendu en couleur ne s'affiche qu'avec « Voir le rendu ».
+- Une description aux lignes nombreuses et larges pouvait s'ouvrir dans un champ vide.
+
+**En mettant à jour** : rien à faire.
+
 ## 0.37.0 — 2026-12-19
 
 ### Ajouté

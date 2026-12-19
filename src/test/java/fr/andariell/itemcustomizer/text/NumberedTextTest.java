@@ -43,6 +43,13 @@ class NumberedTextTest {
         assertEquals(List.of(line(-1, "3 pommes"), line(0, "a"), line(1, "b"), line(2, "c")), read("3 pommes\n2│ a\n3│ b\n4│ c"));
     }
 
+    /** « Ajouter une ligne » donne un numéro à la nouvelle : elle ne prend pas les effets d'une ligne retirée en même temps. */
+    @Test
+    void aNumberNobodyHadIsANewLine() {
+        assertEquals(List.of(line(0, "a"), line(1, "b"), line(-1, "d")), read("2│ a\n3│ b\n5│ d"));
+        assertEquals(List.of(line(0, "a"), line(1, "b"), line(2, "c")), read("2│ a\n3│ b\n4│ c\n5│ "), "rien d'écrit : rien d'ajouté");
+    }
+
     @Test
     void emptyLinesAtTheEndAreDropped() {
         assertEquals(List.of(line(0, "a")), read("2│ a\n\n  "));

@@ -68,7 +68,7 @@ public final class ServerPack implements Listener {
         offered = settings.get();
         boolean sameFile = old != null && offered != null && old.id().equals(offered.id()) && old.url().equals(offered.url());
         TooltipFrames before = frames;
-        frames = offered == null ? TooltipFrames.NONE : new TooltipFrames(offered.frames(), offered.frameWidths(),
+        frames = offered == null ? TooltipFrames.NONE : new TooltipFrames(offered.frames(), offered.combined(), offered.frameWidths(),
                 offered.menuFrames(), offered.centered(), offered.indent());
         if (!frames.none() && packets == null) {
             packets = PacketItems.create(new Frames(), log);

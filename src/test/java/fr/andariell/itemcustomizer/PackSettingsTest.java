@@ -70,6 +70,19 @@ class PackSettingsTest {
         assertNotEquals(pack.id(), read("https://exemple.fr/pack.zip", SHA1.replace('5', '6')).id());
     }
 
+    /** Le cadre d'un palier avec un ajout n'est demandé au jeu que si le pack dit l'avoir. */
+    @Test
+    void combinedFramesAreOffByDefault() {
+        YamlConfiguration c = new YamlConfiguration();
+        c.set("pack.adresse", "https://exemple.fr/pack.zip");
+        c.set("pack.sha1", SHA1);
+        c.set("pack.infobulles", List.of("rare", "maudit"));
+        assertFalse(read(c).combined());
+        c.set("pack.infobulles-combinees", true);
+        assertTrue(read(c).combined());
+        assertEquals(Set.of("rare", "maudit"), read(c).frames());
+    }
+
     @Test
     void indentIsBounded() {
         YamlConfiguration c = new YamlConfiguration();

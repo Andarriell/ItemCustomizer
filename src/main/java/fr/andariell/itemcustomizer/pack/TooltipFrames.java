@@ -23,6 +23,9 @@ import java.util.Set;
  * dessinerait un damier violet à la place de l'infobulle ; ainsi, qui ne l'a pas garde l'infobulle ordinaire, et les items existants
  * ont leur cadre sans être refaits.
  * <p>
+ * Un item qui a un palier et un ajout montre le dessin des deux, « PALIER/AJOUT », s'il est dans le pack ({@code combined}) ; sinon
+ * celui du palier.
+ * <p>
  * Convenu avec le pack (voir README) : le style « itemcustomizer:infobulle/PALIER », ou « .../PALIER_LARGEUR » si config.yml donne
  * des largeurs ; pour les boutons, toujours « itemcustomizer:infobulle-menu_LARGEUR ». Avec une largeur, l'infobulle est élargie
  * exactement à celle du dessin, pour qu'un ornement placé au milieu du cadre y reste sans être déformé. C'est fait avec la police
@@ -34,15 +37,16 @@ import java.util.Set;
  * Sans {@code centered}, tout reste à gauche : {@code indent} pixels devant chaque ligne l'écartent des coins du cadre. Les lignes
  * que le jeu ajoute lui-même (enchantements, attributs...) n'existent que chez le client : elles gardent leur place.
  *
- * @param tiers    paliers dont le pack contient le cadre
+ * @param tiers    paliers et ajouts dont le pack contient le cadre
+ * @param combined il contient aussi celui de chaque palier avec chaque ajout de cette liste
  * @param widths   largeurs de texte dessinées, de la plus petite à la plus grande ; vide : un seul cadre par palier
  * @param menus    largeurs dessinées pour les boutons de menu ; vide : leur infobulle reste ordinaire
  * @param centered nom et palier au milieu (demande des largeurs)
  * @param indent   sans {@code centered}, pixels devant chaque ligne (demande des largeurs, donc la police des espaces)
  */
-record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menus, boolean centered, int indent) {
+record TooltipFrames(Set<String> tiers, boolean combined, List<Integer> widths, List<Integer> menus, boolean centered, int indent) {
 
-    static final TooltipFrames NONE = new TooltipFrames(Set.of(), List.of(), List.of(), false, 0);
+    static final TooltipFrames NONE = new TooltipFrames(Set.of(), false, List.of(), List.of(), false, 0);
     private static final String NAMESPACE = "itemcustomizer", FOLDER = "infobulle/", MENU = "infobulle-menu";
     private static final Key SPACES = Key.key(NAMESPACE, "espaces"), NAMES = Key.key(NAMESPACE, "nom");
     private static final char FIRST_SPACE = '\uE000';
@@ -74,14 +78,14 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
      */
     ItemStack dress(ItemStack item, boolean moveName) {
         if (none() || item.isEmpty() || item.hasData(DataComponentTypes.TOOLTIP_STYLE)) return null;
-        String tier = TextEditor.rarity(item);
-        boolean tiered = tier != null && tiers.contains(tier);
+        String art = art(TextEditor.rarity(item), TextEditor.rarityExtra(item));
+        boolean tiered = art != null;
         if (!tiered && (menus.isEmpty() || !MenuButton.marked(item))) return null;
         ItemLore lore = item.getData(DataComponentTypes.LORE);
         Component name = item.getData(DataComponentTypes.CUSTOM_NAME);
         List<Component> lines = lore == null ? List.of() : lore.lines();
         Frame frame = tiered
-                ? frame(tier, name, lines, centered ? TextEditor.rarityLines(item.getItemMeta()) : new BitSet(), moveName)
+                ? frame(art, name, lines, centered ? TextEditor.rarityLines(item.getItemMeta()) : new BitSet(), moveName)
                 : button(name, lines);
         ItemStack out = item.clone();
         out.setData(DataComponentTypes.TOOLTIP_STYLE, frame.style());
@@ -115,10 +119,20 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
         return out;
     }
 
-    /** @param tierLines numéros des lignes écrites par le palier, à centrer avec le nom */
-    Frame frame(String tier, Component name, List<Component> lore, BitSet tierLines, boolean moveName) {
-        if (widths.isEmpty()) return new Frame(Key.key(NAMESPACE, FOLDER + tier), name, lore);
-        return frame(FOLDER + tier, widths, name, lore, tierLines, moveName);
+    /** Dessin de cette rareté (identifiants notés dans l'item, ou null) ; null : le pack n'en a pas. */
+    String art(String tier, String extra) {
+        boolean first = tier != null && tiers.contains(tier), second = extra != null && tiers.contains(extra);
+        if (first && second && combined) return tier + "/" + extra;
+        return first ? tier : second ? extra : null;
+    }
+
+    /**
+     * @param art       voir {@link #art}
+     * @param tierLines numéros des lignes écrites par le palier, à centrer avec le nom
+     */
+    Frame frame(String art, Component name, List<Component> lore, BitSet tierLines, boolean moveName) {
+        if (widths.isEmpty()) return new Frame(Key.key(NAMESPACE, FOLDER + art), name, lore);
+        return frame(FOLDER + art, widths, name, lore, tierLines, moveName);
     }
 
     /** Cadre d'un bouton de menu. */

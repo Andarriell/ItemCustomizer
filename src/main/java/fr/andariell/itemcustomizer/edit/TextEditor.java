@@ -7,11 +7,13 @@ import fr.andariell.itemcustomizer.text.Msg;
 import fr.andariell.itemcustomizer.text.NumberedText;
 import fr.andariell.itemcustomizer.text.TextSource;
 import fr.andariell.itemcustomizer.text.TextStyle;
+import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
@@ -23,6 +25,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * Modifications du nom et de la description, communes à la commande et au menu. La permission et les plafonds sont
@@ -89,18 +92,16 @@ public final class TextEditor {
         return HiddenStyle.shown(TextSource.name(meta), ItemText.name(meta));
     }
 
-    /** Comme {@link #shownName}, pour une ligne de description qui existe. */
-    public static String shownLine(ItemStack item, int index) {
-        State s = State.of(item.getItemMeta());
-        return HiddenStyle.shown(s.loreSrc().get(index), s.lore().get(index));
-    }
-
-    /** Toute la description, numérotée ({@link NumberedText}), sans les lignes de rareté qui l'encadrent. */
-    public static String shownLore(ItemStack item) {
+    /**
+     * Toute la description, numérotée ({@link NumberedText}), sans les lignes de rareté qui l'encadrent. {@code more} : avec
+     * une ligne vide de plus à la fin, prête à être écrite ; elle n'est pas gardée si elle reste vide.
+     */
+    public static String shownLore(ItemStack item, boolean more) {
         State s = State.of(item.getItemMeta());
         Rarities.Layout body = body(item);
         List<String> lines = new ArrayList<>();
         for (int i = body.start(); i < body.end(); i++) lines.add(HiddenStyle.shown(s.loreSrc().get(i), s.lore().get(i)));
+        if (more && !lines.isEmpty()) lines.add("");
         return NumberedText.write(lines, body.start() + 1);
     }
 
@@ -126,12 +127,6 @@ public final class TextEditor {
         return ItemText.parse(HiddenStyle.typed(TextSource.name(meta), ItemText.name(meta), typed));
     }
 
-    /** La ligne telle qu'elle serait avec {@code typed} écrit dans le champ. */
-    public static Component previewLine(ItemStack item, int index, String typed) {
-        State s = State.of(item.getItemMeta());
-        return ItemText.parse(HiddenStyle.typed(s.loreSrc().get(index), s.lore().get(index), typed));
-    }
-
     /** La description entière telle qu'elle serait avec {@code typed}, lignes de rareté comprises. */
     public static List<Component> previewLore(ItemStack item, String typed) {
         ItemMeta meta = item.getItemMeta();
@@ -146,17 +141,6 @@ public final class TextEditor {
             if (typed.equals(HiddenStyle.shown(s.nameSrc(), s.name()))) return s;
             String raw = HiddenStyle.typed(s.nameSrc(), s.name(), typed);
             return s.withName(ItemText.parse(raw), raw);
-        });
-    }
-
-    /** Ligne écrite dans la fenêtre : elle garde ses effets, sauf si une balise y est écrite. */
-    public boolean writeLine(EditTarget target, int index, String typed) {
-        return change(target, s -> {
-            if (index < 0 || index >= s.lore().size()) return missingLine(target.player(), index);
-            List<Component> lore = new ArrayList<>(s.lore());
-            List<String> src = new ArrayList<>(s.loreSrc());
-            rewriteLine(s, index, typed, line -> lore.set(index, line), raw -> src.set(index, raw));
-            return s.withLore(lore, src);
         });
     }
 
@@ -217,10 +201,11 @@ public final class TextEditor {
      */
     private static void separateFooter(ItemMeta meta, int at, List<Component> lore, List<String> src, List<String> bottom) {
         List<String> foot = tierLines(meta, Rarities.BOTTOM);
-        if (foot.size() != 1 || at >= lore.size()) return;
+        if (foot.isEmpty() || foot.getFirst().isEmpty() || at >= lore.size()) return;
         lore.add(at, Component.empty());
         src.add(at, "");
-        bottom.addAll(List.of("", foot.getFirst()));
+        bottom.add("");
+        bottom.addAll(foot);
     }
 
     /** Texte vide ou null : l'item reprend son nom d'origine. */
@@ -314,10 +299,10 @@ public final class TextEditor {
     /** Après un retrait : le pied n'est plus noté comme précédé d'une ligne vide s'il ne l'est plus. */
     private static void joinFooter(ItemMeta meta) {
         List<String> foot = tierLines(meta, Rarities.BOTTOM);
-        if (foot.size() < 2) return;
-        List<String> lore = ItemText.lore(meta).stream().map(ItemText::plain).toList();
-        int i = lore.lastIndexOf(foot.getLast());
-        if (i == 0 || i > 0 && !lore.get(i - 1).isEmpty()) tierLines(meta, Rarities.BOTTOM, List.of(foot.getLast()));
+        if (foot.size() < 2 || !foot.getFirst().isEmpty()) return;
+        List<Component> lore = ItemText.lore(meta);
+        boolean separated = layout(meta, lore).added().stream().anyMatch(i -> ItemText.plain(lore.get(i)).isEmpty());
+        if (!separated) tierLines(meta, Rarities.BOTTOM, foot.subList(1, foot.size()));
     }
 
     /** Mise en forme d'un texte de l'item : exacte si elle a été réglée depuis le menu, devinée sinon. */
@@ -432,11 +417,11 @@ public final class TextEditor {
     }
 
     /**
-     * Applique un palier de la charte de rareté, ou le retire ({@code tier} null) : en-tête et pied de description à la
-     * place de ceux du palier précédent, et brillance. Le nom et sa couleur ne changent pas (voir {@link #matchName}).
-     * {@code charter} : la charte, pour savoir ce que le palier précédent avait réglé.
+     * Donne cette rareté à l'item, ou la retire ({@link Rarities.Choice#NONE}) : en-têtes et pieds de description à la
+     * place de ceux d'avant, et brillance. Le nom et sa couleur ne changent pas (voir {@link #matchName}).
+     * {@code charter} : la charte, pour savoir ce que la rareté d'avant avait réglé.
      */
-    public boolean setRarity(EditTarget target, Rarities.Tier tier, List<Rarities.Tier> charter) {
+    public boolean setRarity(EditTarget target, Rarities.Choice rarity, List<Rarities.Tier> charter) {
         List<String> top = new ArrayList<>(), bottom = new ArrayList<>();
         return change(target, (meta, s) -> {
             top.clear();
@@ -448,38 +433,43 @@ public final class TextEditor {
                 lore.add(s.lore().get(i));
                 src.add(s.loreSrc().get(i));
             }
-            if (tier != null) {
-                if (!tier.header().isEmpty()) {
-                    lore.addFirst(ItemText.parse(tier.header()));
-                    src.addFirst(tier.header());
-                    top.add(Rarities.plain(tier.header()));
+            boolean described = !lore.isEmpty();
+            for (Rarities.Tier t : rarity.parts()) {
+                if (!t.header().isEmpty()) {
+                    lore.add(top.size(), ItemText.parse(t.header()));
+                    src.add(top.size(), t.header());
+                    top.add(Rarities.plain(t.header()));
                 }
-                if (!tier.footer().isEmpty()) {
-                    if (lore.size() > top.size()) { // une ligne vide sépare la description du pied
-                        lore.add(Component.empty());
-                        src.add("");
-                        bottom.add("");
-                    }
-                    lore.add(ItemText.parse(tier.footer()));
-                    src.add(tier.footer());
-                    bottom.add(Rarities.plain(tier.footer()));
+                if (t.footer().isEmpty()) continue;
+                if (described && bottom.isEmpty()) { // une ligne vide sépare la description du pied
+                    lore.add(Component.empty());
+                    src.add("");
+                    bottom.add("");
                 }
+                lore.add(ItemText.parse(t.footer()));
+                src.add(t.footer());
+                bottom.add(Rarities.plain(t.footer()));
             }
             return s.withLore(lore, src);
         }, meta -> {
             var pdc = meta.getPersistentDataContainer();
-            Rarities.Tier old = Rarities.find(charter, pdc.get(Rarities.TIER, PersistentDataType.STRING));
-            // La brillance donnée par l'ancien palier part avec lui ; celle réglée autrement dans Apparence reste.
-            if (old != null && old.glint() != null && meta.hasEnchantmentGlintOverride()
-                    && old.glint().equals(meta.getEnchantmentGlintOverride())) {
+            Boolean old = rarity(pdc, charter).glint(), glint = rarity.glint();
+            // La brillance donnée par l'ancienne rareté part avec elle ; celle réglée autrement dans Apparence reste.
+            if (old != null && meta.hasEnchantmentGlintOverride() && old.equals(meta.getEnchantmentGlintOverride())) {
                 meta.setEnchantmentGlintOverride(null);
             }
-            if (tier != null && tier.glint() != null) meta.setEnchantmentGlintOverride(tier.glint());
-            if (tier == null) pdc.remove(Rarities.TIER);
-            else pdc.set(Rarities.TIER, PersistentDataType.STRING, tier.id());
+            if (glint != null) meta.setEnchantmentGlintOverride(glint);
+            List<Rarities.Tier> parts = rarity.parts(); // un ajout seul est noté à la place du palier
+            id(pdc, Rarities.TIER, parts.isEmpty() ? null : parts.getFirst());
+            id(pdc, Rarities.EXTRA, parts.size() < 2 ? null : parts.getLast());
             tierLines(meta, Rarities.TOP, top);
             tierLines(meta, Rarities.BOTTOM, bottom);
         });
+    }
+
+    private static void id(PersistentDataContainer pdc, NamespacedKey key, Rarities.Tier tier) {
+        if (tier == null) pdc.remove(key);
+        else pdc.set(key, PersistentDataType.STRING, tier.id());
     }
 
     private static Rarities.Layout layout(ItemMeta meta, List<Component> lore) {
@@ -492,6 +482,16 @@ public final class TextEditor {
         return layout(meta, ItemText.lore(meta)).added();
     }
 
+    /** Manque-t-il à la description une ligne que {@code tier} y avait ajoutée (retirée ou modifiée à la main) ? */
+    public static boolean lostLine(ItemStack item, Rarities.Tier tier) {
+        ItemMeta meta = item.getItemMeta();
+        List<Component> lore = ItemText.lore(meta);
+        List<String> found = layout(meta, lore).added().stream().mapToObj(i -> ItemText.plain(lore.get(i))).toList();
+        return Stream.of(Rarities.TOP, Rarities.BOTTOM).flatMap(key -> tierLines(meta, key).stream())
+                .filter(line -> !line.isEmpty() && !found.contains(line))
+                .anyMatch(line -> line.equals(Rarities.plain(tier.header())) || line.equals(Rarities.plain(tier.footer())));
+    }
+
     /** Texte brut des lignes ajoutées par le palier, en haut ({@link Rarities#TOP}) ou en bas. */
     private static List<String> tierLines(ItemMeta meta, NamespacedKey key) {
         return meta.getPersistentDataContainer().getOrDefault(key, PersistentDataType.LIST.strings(), List.of());
@@ -502,12 +502,27 @@ public final class TextEditor {
         else meta.getPersistentDataContainer().set(key, PersistentDataType.LIST.strings(), List.copyOf(lines));
     }
 
-    /** Palier de rareté appliqué à l'item (identifiant), ou null. */
+    /** Palier de rareté appliqué à l'item (identifiant), à défaut l'ajout qu'il a seul, ou null. */
     public static String rarity(ItemStack item) {
         return item.getPersistentDataContainer().get(Rarities.TIER, PersistentDataType.STRING);
     }
 
-    /** Donne à une icône de menu le cadre d'infobulle de ce palier, en aperçu ; son texte ne change pas. */
+    /** Ajout que l'item a en plus de ce palier (identifiant), ou null. */
+    public static String rarityExtra(ItemStack item) {
+        return item.getPersistentDataContainer().get(Rarities.EXTRA, PersistentDataType.STRING);
+    }
+
+    /** Rareté de l'item d'après la charte. */
+    public static Rarities.Choice rarity(ItemStack item, List<Rarities.Tier> charter) {
+        return rarity(item.getPersistentDataContainer(), charter);
+    }
+
+    private static Rarities.Choice rarity(PersistentDataContainerView pdc, List<Rarities.Tier> charter) {
+        return Rarities.choice(charter, pdc.get(Rarities.TIER, PersistentDataType.STRING),
+                pdc.get(Rarities.EXTRA, PersistentDataType.STRING));
+    }
+
+    /** Donne à une icône de menu le cadre d'infobulle de ce palier (ou de cet ajout), en aperçu ; son texte ne change pas. */
     public static ItemStack showTier(ItemStack icon, Rarities.Tier tier) {
         icon.editPersistentDataContainer(pdc -> pdc.set(Rarities.TIER, PersistentDataType.STRING, tier.id()));
         return icon;

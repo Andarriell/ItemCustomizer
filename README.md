@@ -117,18 +117,37 @@ Dans « Nom et description » :
 
 | Geste | Effet |
 |---|---|
-| « Tout écrire » | toute la description dans une seule fenêtre, une ligne par ligne |
-| Clic gauche sur une ligne | l'écrire seule, avec des boutons pour passer à la précédente ou à la suivante |
+| Clic gauche sur une ligne | écrire la description : toutes les lignes dans une seule fenêtre |
+| « Ajouter une ligne » | la même fenêtre, avec une ligne vide de plus à la fin |
 | Clic droit sur une ligne | ses effets : couleur, dégradé, gras, italique... pour elle ou pour toutes les lignes |
-| Maj + clic droit | insérer une ligne au-dessus |
-| Maj + clic gauche | la supprimer |
+| Maj + clic gauche sur une ligne | la supprimer |
+
+Dans le menu de l'objet, un clic droit sur « Nom et description » ouvre directement la description.
 
 - Le champ ne montre que les mots : en corriger un garde les effets. Le bouton « Effets » ouvre le menu qui les règle. Un texte dont les
   effets changent en route (`<red>Danger <gold>et or`) est montré avec ses balises.
 - Une balise (`<red>`, `<gradient:red:gold>`) ou un code (`&c`) écrits à la main marchent aussi, et remplacent les effets d'avant.
-- Dans « Tout écrire », chaque ligne commence par son numéro (`3│ `), qui n'est jamais enregistré. Il dit quels effets elle garde : en
-  déplaçant une ligne, prendre son numéro avec elle. Une ligne ajoutée n'en a pas besoin. Les lignes de la rareté n'y sont pas, elles
-  restent à leur place.
+- Dans la description, la touche Entrée ajoute une ligne où se trouve le curseur. Chaque ligne commence par son numéro (`3│ `), qui n'est
+  jamais enregistré : il dit quels effets elle garde. En déplaçant une ligne, prendre son numéro avec elle ; une ligne ajoutée n'en a pas
+  besoin. Les lignes de la rareté ne s'écrivent pas là : un clic gauche sur l'une d'elles ouvre le menu Rareté.
+- Le rendu en couleur est au-dessus du champ. Quand la description est trop longue pour laisser les boutons à l'écran, il attend un clic sur
+  « Voir le rendu ».
+
+## Rareté
+
+Le menu « Rareté » pose deux choses, ensemble ou séparément :
+
+- un **palier** (Commun, Rare, Légendaire, Primordial...) : un seul par item ;
+- un **ajout**, Unique, Événement ou Maudit : un seul aussi, en plus du palier.
+
+Un item Primordial et Maudit se termine par ces deux lignes :
+
+```
+✦✦✦✦✦✦ Primordial
+◆ Maudit
+```
+
+Les deux listes sont dans `raretes.yml`, avec leurs textes et leurs couleurs. Un ajout est un palier qui porte `en-plus: true`.
 
 ## Pack de ressources (facultatif)
 
@@ -153,6 +172,7 @@ pack:
   effets: false
   objets: false
   infobulles: [commun, rare, epique]
+  infobulles-combinees: false
   largeurs: []
   infobulle-menus: []
   titre-centre: false
@@ -168,7 +188,8 @@ pack:
 | `couleur-titre` | couleur des titres sur ce fond, entre guillemets : claire sur un fond sombre, foncée sur un fond clair |
 | `effets` | `true` si le pack contient les [icônes d'effets](#icônes-deffets) |
 | `objets` | `true` si le pack contient des [textures d'objets](#textures-dobjets) |
-| `infobulles` | paliers de `raretes.yml` qui ont leur [cadre](#cadres-des-paliers) |
+| `infobulles` | paliers et ajouts de `raretes.yml` qui ont leur [cadre](#cadres-des-paliers) |
+| `infobulles-combinees` | `true` si le pack contient aussi le [cadre de chaque palier avec chaque ajout](#palier-et-ajout-ensemble) |
 | `largeurs` | [largeurs dessinées](#cadre-avec-un-ornement-au-milieu) pour ces cadres ; vide : un seul cadre, étiré |
 | `infobulle-menus` | largeurs dessinées du [cadre des boutons](#cadre-des-boutons-de-menu) ; vide : infobulle ordinaire |
 | `titre-centre` | `true` si le pack contient la police du [nom au milieu](#nom-au-milieu) ; demande des largeurs |
@@ -297,6 +318,16 @@ quels bords garder quand le jeu l'agrandit. Pour une image de 100 × 100 pixels,
 
 `border` est la taille des coins, qui ne sont jamais déformés. Une image plus fine garde les mêmes nombres : pour `width` à 100, elle peut
 faire 200 ou 400 pixels.
+
+### Palier et ajout ensemble
+
+Un item qui a un palier et un ajout (Rare et Maudit) montre le cadre de son palier. Pour lui en donner un à lui, mettre
+`infobulles-combinees: true` et ajouter un dossier par palier, avec une paire d'images par ajout :
+`infobulle/rare/maudit_background.png` et `infobulle/rare/maudit_frame.png`, chacune avec son `.mcmeta`. Avec des largeurs :
+`infobulle/rare/maudit_170_background.png`, etc.
+
+Il les faut pour **tous** les paliers et tous les ajouts de la liste `infobulles` : le jeu montre un damier violet à la place d'une image
+absente.
 
 ### Cadre avec un ornement au milieu
 

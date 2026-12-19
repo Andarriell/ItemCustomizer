@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * Pose une {@link Question} dans une fenêtre. Une réponse refusée n'est pas perdue : la fenêtre revient avec la raison et le
@@ -52,7 +53,7 @@ final class AskDialog {
     static void open(ItemCustomizerPlugin plugin, Player player, Question question, Predicate<String> apply,
                      BooleanSupplier here, Runnable then, Runnable gone, List<Go> more) {
         AskDialog dialog = new AskDialog(plugin, player, question, apply, here, then, gone, more);
-        dialog.show(dialog.start(), List.of());
+        dialog.show(dialog.start(), List.of(), false);
     }
 
     static void open(ItemCustomizerPlugin plugin, Player player, Question question, Predicate<String> apply,
@@ -65,15 +66,17 @@ final class AskDialog {
         return question.current() == null ? "" : question.current();
     }
 
-    private void show(String text, List<Component> problems) {
-        List<Component> lines = new ArrayList<>(problems);
+    /** {@code asked} : le rendu vient d'être demandé, il est donc montré même s'il prend toute la place. */
+    private void show(String text, List<Component> problems, boolean asked) {
+        List<Component> render = render(text), help = question.help().stream().map(Msg::parse).toList();
+        List<Component> lines = join(problems, render, help);
+        if (question.block() && !TextDialog.fits(lines)) {
+            lines = asked ? join(problems, render, List.of()) : join(problems, List.of(), help);
+        }
         List<TextDialog.Extra> extras = new ArrayList<>();
         if (question.render() != null) {
-            // Le client ne borne pas ce qu'envoie un client modifié : inutile de mettre en forme un texte qui sera refusé.
-            Component shown = text.length() > limit() ? Component.empty() : question.render().apply(text);
-            if (!ItemText.isBlank(shown)) lines.add(shown);
             extras.add(new TextDialog.Extra("Voir le rendu", typed -> {
-                if (here.getAsBoolean()) show(typed, List.of());
+                if (here.getAsBoolean()) show(typed, List.of(), true);
                 else gone.run();
             }));
         }
@@ -84,10 +87,21 @@ final class AskDialog {
                 else answer(typed, go.then());
             }));
         }
-        for (String line : question.help()) lines.add(Msg.parse(line));
         TextDialog.open(plugin, player, Component.text(question.title()), lines,
-                new TextDialog.Field(question.label(), limit(), text, "Terminé", question.lines()), extras,
+                new TextDialog.Field(question.label(), limit(), text, "Terminé", question.block()), extras,
                 typed -> answer(typed, then));
+    }
+
+    /** Le texte en couleur, ou rien s'il n'y en a pas à montrer. */
+    private List<Component> render(String text) {
+        // Le client ne borne pas ce qu'envoie un client modifié : inutile de mettre en forme un texte qui sera refusé.
+        if (question.render() == null || text.length() > limit()) return List.of();
+        Component shown = question.render().apply(text);
+        return ItemText.isBlank(shown) ? List.of() : List.of(shown);
+    }
+
+    private static List<Component> join(List<Component> problems, List<Component> render, List<Component> help) {
+        return Stream.of(problems, render, help).flatMap(List::stream).toList();
     }
 
     private int limit() {
@@ -109,7 +123,7 @@ final class AskDialog {
             plugin.msg().deliver(player, messages);
             next.run();
         } else {
-            show(typed, messages);
+            show(typed, messages, false);
         }
     }
 

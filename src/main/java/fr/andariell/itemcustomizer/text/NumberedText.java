@@ -1,6 +1,7 @@
 package fr.andariell.itemcustomizer.text;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -43,15 +44,18 @@ public final class NumberedText {
     /**
      * Relit un texte écrit par {@link #write} puis modifié. {@code count} : nombre de lignes d'avant. Une ligne sans numéro
      * est nouvelle, sauf si son numéro a seulement été effacé : il y a alors autant de lignes qu'avant (ou plus aucun
-     * numéro), et personne d'autre ne vient de sa place. Les lignes vides ajoutées tout à la fin sont retirées.
+     * numéro), et personne d'autre ne vient de sa place. Un numéro que personne n'avait est celui d'une nouvelle ligne. Les
+     * lignes vides ajoutées tout à la fin sont retirées.
      */
     public static List<Line> read(String typed, int first, int count) {
         List<Line> lines = new ArrayList<>();
         Set<Integer> known = new HashSet<>();
+        BitSet bare = new BitSet(); // lignes sans numéro
         boolean numbered = false;
         for (String text : typed.split("\n", -1)) {
             Matcher m = NUMBERED.matcher(text);
             if (!m.matches()) {
+                bare.set(lines.size());
                 lines.add(new Line(-1, text));
                 continue;
             }
@@ -64,7 +68,7 @@ public final class NumberedText {
         while (!lines.isEmpty() && lines.getLast().from() < 0 && lines.getLast().text().isBlank()) lines.removeLast();
         boolean byPlace = !numbered || lines.size() == count;
         for (int i = 0; byPlace && i < Math.min(lines.size(), count); i++) {
-            if (lines.get(i).from() < 0 && !known.contains(i)) lines.set(i, new Line(i, lines.get(i).text()));
+            if (bare.get(i) && !known.contains(i)) lines.set(i, new Line(i, lines.get(i).text()));
         }
         return lines;
     }

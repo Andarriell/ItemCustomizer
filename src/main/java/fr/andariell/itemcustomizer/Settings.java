@@ -33,7 +33,8 @@ public record Settings(String prefix, int weightMax,
      * @param required    qui le refuse ne peut pas entrer
      * @param menus       contient le décor des menus du plugin
      * @param titleColor  couleur des titres écrits sur ce décor
-     * @param frames      paliers de rareté dont il contient le cadre d'infobulle
+     * @param frames      paliers de rareté (et ajouts) dont il contient le cadre d'infobulle
+     * @param combined    contient aussi le cadre de chaque palier avec chaque ajout
      * @param frameWidths largeurs dessinées pour ces cadres, dans l'ordre ; vide : un cadre par palier
      * @param menuFrames  largeurs dessinées pour le cadre d'infobulle des boutons de menu ; vide : il n'en a pas
      * @param centered    contient la police qui met le nom au centre de ces cadres, un peu plus bas
@@ -42,7 +43,7 @@ public record Settings(String prefix, int weightMax,
      * @param items       contient des textures d'objets, reconnus à leur identifiant de bibliothèque
      */
     public record Pack(URI url, String sha1, boolean required, boolean menus, TextColor titleColor, Set<String> frames,
-                       List<Integer> frameWidths, List<Integer> menuFrames, boolean centered, int indent,
+                       boolean combined, List<Integer> frameWidths, List<Integer> menuFrames, boolean centered, int indent,
                        boolean effects, boolean items) {
 
         /** Même fichier, même identifiant : le jeu ne le recharge pas s'il l'a déjà. */
@@ -109,7 +110,7 @@ public record Settings(String prefix, int weightMax,
             centered = false;
         }
         return new Pack(url, sha1, c.getBoolean("pack.obligatoire"), c.getBoolean("pack.menus"), titleColor(c, log), frames(c, log),
-                widths, menuFrames, centered, clamp(c, "pack.retrait", 8, 0, 40, log), c.getBoolean("pack.effets"), c.getBoolean("pack.objets"));
+                c.getBoolean("pack.infobulles-combinees"), widths, menuFrames, centered, clamp(c, "pack.retrait", 8, 0, 40, log), c.getBoolean("pack.effets"), c.getBoolean("pack.objets"));
     }
 
     /** pack.couleur-titre : « #RRGGBB » ; sans guillemets, YAML prend le # pour un commentaire et la valeur est vide. */
