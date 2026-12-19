@@ -20,31 +20,9 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ItemCatalogTest {
-
-    /** Recherche du sélecteur : texte saisi dans le chat par un joueur, donc à nettoyer. */
-    @Test
-    void rechercheNormalisee() {
-        assertEquals("diamond sword", ItemCatalog.normalize("Diamond Sword"));
-        assertEquals("oak log", ItemCatalog.normalize("   oak    log  "));
-        assertEquals("diamond_sword", ItemCatalog.normalize("diamond-sword"));
-        assertEquals("stone", ItemCatalog.normalize("minecraft:stone"));
-        assertEquals("a".repeat(32), ItemCatalog.normalize("a".repeat(32)));
-    }
-
-    @Test
-    void rechercheRefusee() {
-        assertNull(ItemCatalog.normalize(null));
-        assertNull(ItemCatalog.normalize(""));
-        assertNull(ItemCatalog.normalize("   "));
-        assertNull(ItemCatalog.normalize("épée")); // les identifiants sont en anglais, sans accent
-        assertNull(ItemCatalog.normalize("../stone"));
-        assertNull(ItemCatalog.normalize("<red>stone"));
-        assertNull(ItemCatalog.normalize("a".repeat(33)));
-    }
 
     /**
      * Le creation.yml livré ne doit contenir que des items et des tags de cette version de Paper : sinon chaque serveur

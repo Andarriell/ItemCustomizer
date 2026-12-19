@@ -1,8 +1,11 @@
 package fr.andariell.itemcustomizer.gui;
 
 import fr.andariell.itemcustomizer.edit.Values;
+import fr.andariell.itemcustomizer.search.ItemSearch;
+import fr.andariell.itemcustomizer.search.SearchWords;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.tag.Tag;
 import io.papermc.paper.registry.tag.TagKey;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Registry;
@@ -15,18 +18,21 @@ import org.bukkit.inventory.ItemType;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
-import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Items proposés par le sélecteur « Créer un objet », lus dans creation.yml : une liste choisie (armes, trésors,
- * potions...) pour rester dans des items cohérents de RP et de récompense d'event, plutôt que tout le menu créatif.
+ * potions...) pour rester dans des items cohérents de RP et de récompense d'event, plutôt que tout le menu créatif. La
+ * recherche (voir {@link ItemSearch}) va plus loin : tout Minecraft, les items de la liste en premier.
  * <p>
  * La lecture ne plante jamais : un fichier illisible donne un sélecteur vide, un identifiant ou un tag inconnu est
  * signalé en console puis ignoré. Lu au démarrage et à /ic reload, sur le thread principal (petit fichier).
@@ -44,40 +50,70 @@ public final class ItemCatalog {
     public record Tab(String name, ItemType icon, List<Entry> items) {
     }
 
-    /** Recherche : lettres, chiffres, _ et espaces (un identifiant d'item n'a rien d'autre). */
-    private static final Pattern QUERY = Pattern.compile("[a-z0-9_ ]{1,32}");
-    private static final ItemCatalog EMPTY = new ItemCatalog(List.of());
+    /** Résultat d'une recherche ; {@code listed} : combien de ces items sont dans les onglets. */
+    public record Found(ItemSearch.Result result, List<Entry> items, int listed) {
+    }
 
     private final List<Tab> tabs;
-    /** Tous les items des onglets, triés et sans doublon : la recherche ne sort pas de la liste choisie. */
-    private final List<Entry> all;
+    /** Tous les items du jeu, par identifiant sans « minecraft: ». */
+    private final TreeMap<String, Entry> all = new TreeMap<>();
+    /** Ceux des onglets. */
+    private final Set<String> listed;
+    private final ItemSearch search;
 
-    private ItemCatalog(List<Tab> tabs) {
+    private ItemCatalog(List<Tab> tabs, Registry<ItemType> registry, File words, Logger log) {
         this.tabs = List.copyOf(tabs);
-        TreeMap<String, Entry> union = new TreeMap<>();
-        for (Tab t : tabs) for (Entry e : t.items()) union.putIfAbsent(e.id(), e);
-        this.all = List.copyOf(union.values());
+        registry.stream().map(ItemCatalog::entry).filter(Objects::nonNull).forEach(e -> all.put(path(e), e));
+        listed = tabs.stream().flatMap(t -> t.items().stream()).map(ItemCatalog::path).collect(Collectors.toUnmodifiableSet());
+        search = new ItemSearch(all.keySet(), listed,
+                SearchWords.load(words, word -> ItemSearch.known(all.keySet(), word), log), new GameTags(registry));
+    }
+
+    /** Les tags d'items du jeu et des datapacks. */
+    private record GameTags(Registry<ItemType> registry) implements ItemSearch.Groups {
+        @Override
+        public Collection<String> names() {
+            return registry.getTags().stream().map(Tag::tagKey).map(tag -> name(tag.key())).collect(Collectors.toSet());
+        }
+
+        @Override
+        public Collection<String> items(String name) {
+            TagKey<ItemType> tag = TagKey.create(RegistryKey.ITEM, Key.key(name)); // « swords » : minecraft:swords
+            return registry.hasTag(tag) ? registry.getTagValues(tag).stream().map(type -> type.key().value()).toList() : List.of();
+        }
+
+        private static String name(Key key) {
+            return key.namespace().equals(Key.MINECRAFT_NAMESPACE) ? key.value() : key.asString();
+        }
+    }
+
+    private static String path(Entry e) {
+        return e.type().key().value();
     }
 
     public List<Tab> tabs() {
         return tabs;
     }
 
-    /** Lit {@code file} (creation.yml) ; les problèmes sont expliqués dans {@code log}. */
-    public static ItemCatalog load(File file, Logger log) {
+    /** Lit {@code file} (creation.yml) et {@code words} (recherche.yml) ; les problèmes sont expliqués dans {@code log}. */
+    public static ItemCatalog load(File file, File words, Logger log) {
+        Registry<ItemType> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.ITEM);
+        return new ItemCatalog(tabs(file, registry, log), registry, words, log);
+    }
+
+    private static List<Tab> tabs(File file, Registry<ItemType> registry, Logger log) {
         YamlConfiguration yaml = new YamlConfiguration();
         try {
             yaml.load(file);
         } catch (IOException | InvalidConfigurationException e) {
             log.warning("creation.yml illisible, « Créer un objet » ne propose aucun item : " + e.getMessage());
-            return EMPTY;
+            return List.of();
         }
         ConfigurationSection section = yaml.getConfigurationSection("onglets");
         if (section == null) {
             log.warning("creation.yml : section « onglets » absente, « Créer un objet » ne propose aucun item.");
-            return EMPTY;
+            return List.of();
         }
-        Registry<ItemType> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.ITEM);
         List<Tab> tabs = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
         for (String tabId : section.getKeys(false)) {
@@ -108,7 +144,7 @@ public final class ItemCatalog {
             log.warning("creation.yml : identifiants inconnus ignorés (faute de frappe, ou item d'une autre version "
                     + "de Minecraft) : " + String.join(", ", unknown));
         }
-        return new ItemCatalog(tabs);
+        return tabs;
     }
 
     /** Un identifiant d'item, ou « #tag » pour tous les items du tag (triés, l'ordre d'un tag n'étant pas garanti). */
@@ -154,33 +190,27 @@ public final class ItemCatalog {
         return tab < 0 || tab >= tabs.size() ? List.of() : enabled(tabs.get(tab).items(), world);
     }
 
-    /**
-     * Items (de la liste choisie) dont l'identifiant contient tous les mots de {@code query}, déjà normalisée par
-     * {@link #normalize}.
-     */
-    public List<Entry> search(String query, World world) {
-        String[] words = query.split(" ");
-        List<Entry> found = new ArrayList<>();
-        for (Entry e : all) {
-            String path = e.type().key().value();
-            boolean match = true;
-            for (String w : words) {
-                if (!path.contains(w)) {
-                    match = false;
-                    break;
-                }
-            }
-            if (match) found.add(e);
-        }
-        return enabled(found, world);
+    /** Recherche dans tous les items que ce monde active. */
+    public Found search(String text, World world) {
+        ItemSearch.Result result = search.find(text, usable(world));
+        return new Found(result, result.items().stream().map(all::get).toList(),
+                (int) result.items().stream().filter(listed::contains).count());
     }
 
-    /** Texte de recherche nettoyé (minuscules, espaces simples), ou null s'il contient autre chose. */
-    public static String normalize(String raw) {
-        if (raw == null) return null;
-        String q = raw.strip().toLowerCase(Locale.ROOT).replace('-', '_').replaceAll("\\s+", " ");
-        if (q.startsWith("minecraft:")) q = q.substring("minecraft:".length());
-        return QUERY.matcher(q).matches() && !q.isBlank() ? q : null;
+    /** L'item dont {@code text} est l'identifiant exact, avec ou sans « minecraft: », ou null. */
+    public Entry exact(String text, World world) {
+        String path = search.exact(text, usable(world));
+        return path == null ? null : all.get(path);
+    }
+
+    /** Identifiants dont le début est {@code typed}, avec ou sans « minecraft: » : pour compléter une commande. */
+    public List<String> complete(String typed, World world) {
+        return all.values().stream().filter(e -> e.id().startsWith(typed) || path(e).startsWith(typed))
+                .filter(e -> world.isEnabled(e.type())).map(Entry::id).toList();
+    }
+
+    private Predicate<String> usable(World world) {
+        return path -> world.isEnabled(all.get(path).type());
     }
 
     private static List<Entry> enabled(List<Entry> list, World world) {

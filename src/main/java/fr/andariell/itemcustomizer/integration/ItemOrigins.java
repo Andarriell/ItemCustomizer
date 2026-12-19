@@ -77,6 +77,16 @@ public final class ItemOrigins {
         return has(item, OWN);
     }
 
+    /**
+     * L'item ne porte-t-il que des données d'ItemCustomizer ? On peut alors en ajouter sans gêner un autre plugin, qui
+     * ne reconnaîtrait peut-être plus son item (une clé de coffre comparée à l'identique), ni marquer un item ordinaire.
+     */
+    public static boolean madeHere(ItemStack item) {
+        if (item == null || item.isEmpty()) return false;
+        Set<NamespacedKey> keys = item.getPersistentDataContainer().getKeys();
+        return !keys.isEmpty() && keys.stream().allMatch(k -> k.getNamespace().equals(OWN));
+    }
+
     private static boolean has(ItemStack item, String namespace) {
         if (item == null || item.isEmpty()) return false;
         for (NamespacedKey k : item.getPersistentDataContainer().getKeys()) {

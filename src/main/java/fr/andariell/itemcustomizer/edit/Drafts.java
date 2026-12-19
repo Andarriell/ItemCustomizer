@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Brouillon de chaque joueur (un seul à la fois), et dernier item qu'il a ouvert dans l'éditeur. Utilisé uniquement depuis le thread principal (menus,
- * réponses du chat ramenées sur ce thread par ChatInput). Gardé en mémoire : perdu à la déconnexion ou à l'arrêt du
+ * et réponses aux fenêtres, ramenées sur ce thread par TextDialog). Gardé en mémoire : perdu à la déconnexion ou à l'arrêt du
  * serveur, ce que les menus rappellent au joueur.
  */
 public final class Drafts implements Listener {

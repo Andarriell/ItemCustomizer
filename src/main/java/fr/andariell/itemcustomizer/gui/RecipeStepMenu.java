@@ -1,6 +1,7 @@
 package fr.andariell.itemcustomizer.gui;
 
 import fr.andariell.itemcustomizer.ItemCustomizerPlugin;
+import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.brewing.Amount;
 import fr.andariell.itemcustomizer.brewing.BrewRecipe;
 import fr.andariell.itemcustomizer.brewing.BrewStep;
@@ -24,7 +25,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -225,7 +225,7 @@ final class RecipeStepMenu extends RecipeEditMenu {
     private void drawSources() {
         source(0, Material.BOOKSHELF, "Bibliothèque", this::pickLibrary, "Tes items : cristaux, larmes,", "herbes magiques...");
         source(1, Material.WHEAT, "Ingrédients courants", this::pickCommon, "Fruits, céréales, fleurs...");
-        source(2, Material.COMPASS, "Rechercher", this::search, "N'importe quel item de Minecraft,", "par son nom anglais.");
+        source(2, Material.COMPASS, "Rechercher", this::search, "N'importe quel item de Minecraft, par", "son nom, son ID ou son groupe.");
         source(3, Material.POTION, "Boissons", this::pickDrink, "Une boisson déjà brassée (cocktail).");
         source(4, Material.BUNDLE, "Groupes", this::pickGroup, "« N'importe quel œuf » : les groupes", "de ingredients.yml.");
         source(5, Material.NAME_TAG, "Autre identifiant", this::askKey, "Item d'un autre plugin, par exemple",
@@ -242,14 +242,16 @@ final class RecipeStepMenu extends RecipeEditMenu {
         button(SOURCES + i, Icons.of(icon, "<green><bold>+ " + name, lore), c -> open.run());
     }
 
-    private void addOne(String key) {
+    /** False si l'étape est déjà pleine (raison dite). */
+    private boolean addOne(String key) {
         BrewStep step = step();
         int now = step.amount(key);
         if (now == 0 && step.ingredients().size() >= SHOWN) {
             plugin.msg().send(player, "<red>" + SHOWN + " ingrédients différents au maximum par étape.");
-            return;
+            return false;
         }
         step.amount(key, now + 1);
+        return true;
     }
 
     private PickerMenu.Option<String> ingredientOption(String key) {
@@ -262,24 +264,13 @@ final class RecipeStepMenu extends RecipeEditMenu {
     }
 
     private void search() {
-        List<PickerMenu.Option<String>> found = new ArrayList<>();
-        ask("<yellow>Écris une partie du nom anglais de l'item <gray>(ex. <white>berries</white>, <white>nether wart</white>)"
-                + "<yellow>.", null, raw -> {
-            String query = ItemCatalog.normalize(raw);
-            if (query == null) {
-                invalid("une recherche en lettres sans accent, chiffres et espaces, en anglais");
-                return;
+        SearchDialog.open(plugin, player, found -> {
+            if (!available()) {
+                explainGone();
+            } else if (player.hasPermission(Perms.STAFF)) {
+                if (found == null) open();
+                else pick("Résultats", found.items().stream().map(e -> ingredientOption(e.type().key().value())).toList(), this::addOne);
             }
-            String[] words = query.split(" ");
-            Arrays.stream(Material.values())
-                    .filter(m -> !m.isLegacy() && m.isItem() && !m.isAir())
-                    .map(m -> m.getKey().value())
-                    .filter(k -> Arrays.stream(words).allMatch(k::contains))
-                    .sorted().map(this::ingredientOption).forEach(found::add);
-            if (found.isEmpty()) plugin.msg().send(player, "<red>Aucun item ne contient <white><q></white>.", Msg.ph("q", query));
-        }, () -> {
-            if (found.isEmpty()) open();
-            else pick("Résultats", found, this::addOne);
         });
     }
 
@@ -317,15 +308,14 @@ final class RecipeStepMenu extends RecipeEditMenu {
     }
 
     private void askKey() {
-        ask("<yellow>Écris l'identifiant de l'ingrédient, <gray>ex. <white>itemsadder:monpack:baie</white> ou "
-                + "<white>minecraft:apple</white>.", null, raw -> {
+        ask(Question.word("Autre ingrédient", "Identifiant", null, "<yellow>Par exemple <white>itemsadder:monpack:baie</white> ou "
+                + "<white>minecraft:apple</white>."), raw -> {
             String key = raw.strip();
             // Une barre oblique serait lue comme une quantité, et aucun identifiant ne contient d'espace.
             if (key.length() > 100 || !key.matches("#?[A-Za-z0-9_.:-]+") || !desk().brewery().knows(key)) {
-                invalid("TheBrewingProject ne connaît pas cet ingrédient");
-                return;
+                return invalid("TheBrewingProject ne connaît pas cet ingrédient");
             }
-            addOne(key.regionMatches(true, 0, "mythic:", 0, 7) ? key : key.toLowerCase(Locale.ROOT));
+            return addOne(key.regionMatches(true, 0, "mythic:", 0, 7) ? key : key.toLowerCase(Locale.ROOT));
         });
     }
 

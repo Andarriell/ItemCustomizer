@@ -59,8 +59,8 @@ final class HeadMenu extends EditorMenu {
                         if (setPlayerHead(name)) open();
                         return;
                     }
-                    ask("<yellow>Écris le pseudo du joueur (3 à 16 caractères).", profile != null ? profile.name() : null,
-                            this::setPlayerHead);
+                    ask(Question.word("Tête d'un joueur", "Pseudo", profile != null ? profile.name() : null,
+                            "<yellow>3 à 16 caractères."), this::setPlayerHead);
                 }, this::open));
 
         button(TEXTURE, Icons.of(Material.PAINTING, "<white><bold>Texture",
@@ -69,14 +69,14 @@ final class HeadMenu extends EditorMenu {
                 "<gray>textures.minecraft.net ou son empreinte.",
                 "<dark_gray>Seule la texture est gardée.",
                 "",
-                "<yellow>Clic : coller la texture (chat)"), c -> ask("<yellow>Colle la valeur (base64), l'adresse "
-                + "textures.minecraft.net ou l'empreinte de la texture.", null, text -> {
+                "<yellow>Clic : coller la texture"), c -> ask(Question.word("Texture de la tête", "Valeur, adresse ou empreinte", null,
+                "<yellow>Colle ce que donne le site de têtes : valeur (base64), adresse textures.minecraft.net ou empreinte.")
+                .withMaxLength(HeadTextures.MAX_INPUT), text -> {
             String hash = HeadTextures.hash(text);
             if (hash == null) {
-                invalid("une texture de tête (valeur base64, adresse textures.minecraft.net ou empreinte hexadécimale)");
-                return;
+                return invalid("une texture de tête (valeur base64, adresse textures.minecraft.net ou empreinte hexadécimale)");
             }
-            plugin.editor().apply(target, it -> {
+            return plugin.editor().apply(target, it -> {
                 it.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile()
                         .uuid(HeadTextures.id(hash))
                         .addProperty(new ProfileProperty("textures", HeadTextures.value(hash)))

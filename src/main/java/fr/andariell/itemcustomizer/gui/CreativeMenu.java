@@ -5,6 +5,7 @@ import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.edit.DraftItem;
 import fr.andariell.itemcustomizer.edit.HeldItem;
 import fr.andariell.itemcustomizer.pack.MenuButton;
+import fr.andariell.itemcustomizer.search.ItemSearch;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -24,10 +25,10 @@ import java.util.function.Consumer;
 
 /**
  * « Créer un objet » : choix de l'item de base façon menu créatif (onglets en haut, recherche en bas), sans avoir
- * l'item en main, parmi la liste choisie dans creation.yml (voir ItemCatalog). Le choix démarre un brouillon (voir
- * DraftItem) et ouvre l'éditeur dessus. Le même sélecteur sert aussi à choisir un item dont on veut l'apparence
- * ({@link #choose}). Les icônes sont des copies affichées : MenuListener annule tous les clics, rien ne peut être pris
- * directement.
+ * l'item en main. Les onglets montrent la liste choisie dans creation.yml, la recherche va dans tout Minecraft (voir
+ * ItemCatalog). Le choix démarre un brouillon (voir DraftItem) et ouvre l'éditeur dessus. Le même sélecteur sert aussi à
+ * choisir un item dont on veut l'apparence ({@link #choose}). Les icônes sont des copies affichées : MenuListener annule
+ * tous les clics, rien ne peut être pris directement.
  */
 public final class CreativeMenu implements Menu {
 
@@ -47,7 +48,7 @@ public final class CreativeMenu implements Menu {
     private final Consumer<ItemType> chooser;
     /** Onglet ouvert (index dans ItemCatalog#tabs). */
     private int tab;
-    /** Non null : la page affiche les résultats de cette recherche au lieu d'un onglet. */
+    /** Non null : la page affiche les résultats de cette recherche au lieu d'un onglet, refaite à chaque affichage. */
     private String query;
     /** Items affichés (la liste filtrée au dernier affichage, dans l'ordre des cases). */
     private List<ItemCatalog.Entry> shown = List.of();
@@ -71,6 +72,22 @@ public final class CreativeMenu implements Menu {
         new CreativeMenu(plugin, player, "<dark_aqua><bold>Créer un objet", null, onBack).open();
     }
 
+    /**
+     * « /icustom creer ... » : un identifiant exact ouvre l'éditeur dessus, autre chose lance la recherche. Un brouillon déjà
+     * personnalisé n'est pas remplacé pour autant : l'item est alors montré, à cliquer pour confirmer.
+     */
+    public static void open(ItemCustomizerPlugin plugin, Player player, String text) {
+        if (!plugin.editor().allowed(player)) return;
+        CreativeMenu menu = new CreativeMenu(plugin, player, "<dark_aqua><bold>Créer un objet", null, null);
+        ItemCatalog.Entry exact = plugin.catalog().exact(text, player.getWorld());
+        if (exact == null) {
+            SearchDialog.search(plugin, player, text, menu::show);
+        } else {
+            menu.query = exact.id();
+            if (!menu.pick(exact.type())) menu.open();
+        }
+    }
+
     /** Choix d'un item de la même liste, sans créer de brouillon (pour prendre son apparence, par exemple). */
     static void choose(ItemCustomizerPlugin plugin, Player player, String title, Consumer<ItemType> onPick,
                        Runnable onBack) {
@@ -78,7 +95,6 @@ public final class CreativeMenu implements Menu {
     }
 
     private void open() {
-        plugin.chat().cancel(player);
         render();
         player.openInventory(inv);
     }
@@ -93,7 +109,8 @@ public final class CreativeMenu implements Menu {
         ItemCatalog catalog = plugin.catalog(); // relu à chaque affichage : /ic reload a pu le changer
         List<ItemCatalog.Tab> tabs = catalog.tabs();
         tab = Math.clamp(tab, 0, Math.max(0, tabs.size() - 1));
-        shown = query != null ? catalog.search(query, player.getWorld()) : catalog.items(tab, player.getWorld());
+        ItemCatalog.Found found = query == null ? null : catalog.search(query, player.getWorld());
+        shown = found != null ? found.items() : catalog.items(tab, player.getWorld());
         int pages = Math.max(1, (shown.size() + PER_PAGE - 1) / PER_PAGE);
         page = Math.clamp(page, 0, pages - 1);
 
@@ -103,12 +120,13 @@ public final class CreativeMenu implements Menu {
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < shown.size(); i++) {
             inv.setItem(FIRST + i, icon(shown.get(page * PER_PAGE + i)));
         }
-        if (tabs.isEmpty()) {
+        if (tabs.isEmpty() && found == null) {
             inv.setItem(22, Icons.of(Material.BARRIER, "<red><bold>Aucun item proposé",
                     "<gray>La liste se règle dans",
                     "<white>plugins/ItemCustomizer/creation.yml",
                     "<gray>(voir la console au démarrage).",
-                    "<gray>Puis <white>" + plugin.msg().command() + " reload</white>."));
+                    "<gray>Puis <white>" + plugin.msg().command() + " reload</white>.",
+                    "<gray>La recherche marche quand même."));
         }
         for (int i = FIRST + PER_PAGE; i < 54; i++) inv.setItem(i, look.filler());
 
@@ -118,20 +136,7 @@ public final class CreativeMenu implements Menu {
             inv.setItem(LIBRARY, Icons.of(Material.BOOKSHELF, "<gold><bold>Bibliothèque",
                     "<gray>Items déjà enregistrés.", "", "<yellow>Clic : ouvrir"));
         }
-        List<String> search = new ArrayList<>();
-        if (query != null) {
-            search.add("<gray>Recherche : <white>" + query);
-            search.add("<gray>" + shown.size() + " résultat(s)");
-            search.add("");
-            search.add("<yellow>Clic : nouvelle recherche");
-            search.add("<yellow>Un onglet en haut : quitter la recherche");
-        } else {
-            search.add("<gray>Parmi les items proposés, par");
-            search.add("<gray>nom anglais : <white>sword</white>, <white>diamond</white>...");
-            search.add("");
-            search.add("<yellow>Clic : écrire dans le chat");
-        }
-        inv.setItem(SEARCH, Icons.glow(Icons.of(Material.COMPASS, "<gold><bold>Rechercher", search), query != null));
+        inv.setItem(SEARCH, Icons.glow(searchIcon(found), found != null));
         ItemStack plugins = chooser == null ? PluginItemsMenu.accessIcon(plugin) : null;
         if (plugins != null) inv.setItem(PLUGINS, plugins);
         ItemStack recipes = chooser == null ? RecipeListMenu.accessIcon(plugin, player) : null;
@@ -142,6 +147,42 @@ public final class CreativeMenu implements Menu {
         if (chooser == null) inv.setItem(HELD, heldIcon());
         ItemStack resume = chooser == null ? ResumeButton.icon(plugin, player) : null;
         if (resume != null) inv.setItem(ResumeButton.SLOT, resume);
+    }
+
+    /** La boussole ; {@code found} : recherche affichée, ou null. */
+    private static ItemStack searchIcon(ItemCatalog.Found found) {
+        List<Component> lore = new ArrayList<>();
+        if (found == null) {
+            lore.add(Msg.item("<gray>Dans tout Minecraft : un nom, un ID, un groupe."));
+            lore.add(Msg.item("<white>épée en diamant</white><gray>, <white>minecraft:mace</white>, <white>#swords"));
+            lore.add(Component.empty());
+            lore.add(Msg.item("<yellow>Clic : chercher"));
+        } else {
+            ItemSearch.Result result = found.result();
+            lore.add(Msg.item("<gray>Recherche : <white><q>", Msg.ph("q", result.text())));
+            lore.add(Msg.item(switch (result.kind()) {
+                case EXACT -> "<gray>ID exact";
+                case GROUP -> "<gray>" + found.items().size() + " item(s) dans ce groupe";
+                default -> "<gray>" + found.items().size() + " résultat(s), dont " + found.listed() + " de la liste, en premier";
+            }));
+            if (result.kind() == ItemSearch.Kind.WORDS) {
+                result.notes().stream().limit(5).forEach(note -> lore.add(Msg.item("<dark_gray>Compris : <n>", Msg.ph("n", note))));
+            }
+            lore.add(Component.empty());
+            lore.add(Msg.item("<yellow>Clic : nouvelle recherche"));
+            lore.add(Msg.item("<yellow>Un onglet en haut : quitter la recherche"));
+        }
+        return Icons.of(Material.COMPASS, Msg.item("<gold><bold>Rechercher"), lore);
+    }
+
+    /** Suite d'une recherche ; null : « Annuler », le menu revient comme il était. */
+    private void show(ItemCatalog.Found found) {
+        if (found != null) {
+            query = found.result().text();
+            page = 0;
+            pendingReplace = null;
+        }
+        if (player.hasPermission(Perms.STAFF)) open();
     }
 
     /** Case « Item en main » : partir de l'item que le joueur tient au lieu d'en choisir un dans la liste. */
@@ -218,21 +259,7 @@ public final class CreativeMenu implements Menu {
                 page++;
                 render();
             }
-            case SEARCH -> plugin.chat().ask(player, "<yellow>Écris une partie du nom anglais de l'item "
-                    + "<gray>(ex. <white>sword</white>, <white>diamond</white>, <white>oak log</white>)<yellow>.", text -> {
-                if (text != null) {
-                    String q = ItemCatalog.normalize(text);
-                    if (q == null) {
-                        plugin.msg().send(player, "<red>Recherche invalide : lettres sans accent, chiffres et espaces "
-                                + "(32 caractères au plus), en anglais.");
-                    } else {
-                        query = q;
-                        page = 0;
-                        pendingReplace = null;
-                    }
-                }
-                if (player.hasPermission(Perms.STAFF)) open();
-            });
+            case SEARCH -> SearchDialog.open(plugin, player, this::show);
             case PLUGINS -> {
                 if (chooser == null && !plugin.integrations().available().isEmpty()) {
                     PluginItemsMenu.open(plugin, player, this::open);
@@ -261,9 +288,12 @@ public final class CreativeMenu implements Menu {
         }
     }
 
-    /** Démarre un brouillon sur cet item ; un brouillon déjà personnalisé n'est remplacé qu'au second clic. */
-    private void pick(ItemType type) {
-        if (!plugin.editor().allowed(player)) return;
+    /**
+     * Démarre un brouillon sur cet item et ouvre l'éditeur ; un brouillon déjà personnalisé n'est remplacé qu'au second clic.
+     * Renvoie false si ce second clic est attendu.
+     */
+    private boolean pick(ItemType type) {
+        if (!plugin.editor().allowed(player)) return true;
         DraftItem current = plugin.drafts().get(player);
         long now = System.currentTimeMillis();
         boolean confirmed = type.equals(pendingReplace) && now - pendingReplaceAt <= CONFIRM_MS;
@@ -272,9 +302,10 @@ public final class CreativeMenu implements Menu {
             pendingReplaceAt = now;
             ResumeButton.warnReplace(plugin, current);
             render();
-            return;
+            return false;
         }
         DraftItem draft = plugin.drafts().create(player, type.createItemStack());
         new HubMenu(plugin, draft).open();
+        return true;
     }
 }

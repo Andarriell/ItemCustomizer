@@ -7,6 +7,7 @@ import fr.andariell.itemcustomizer.brewing.RecipeDraft;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -24,14 +25,15 @@ final class RecipeLoreMenu extends RecipeLinesMenu {
     @Override
     protected ItemStack addIcon(boolean full) {
         return Icons.of(Material.FEATHER, "<white><bold>Ajouter une ligne", "",
-                full ? "<red>Description complète." : "<yellow>Clic : écrire la ligne (chat)");
+                full ? "<red>Description complète." : "<yellow>Clic : écrire la ligne");
     }
 
     @Override
     protected void add() {
-        ask("<yellow>Écris la ligne à ajouter. " + TextMenu.COLORS_HELP, null, raw -> {
+        ask(Question.colored("Nouvelle ligne", "Texte de la ligne", null, NamedTextColor.DARK_PURPLE), raw -> {
             String text = text(raw);
             if (text != null) set(lines().size(), new Graded(null, text));
+            return text != null;
         });
     }
 
@@ -48,9 +50,10 @@ final class RecipeLoreMenu extends RecipeLinesMenu {
 
     @Override
     protected void edit(int index, Graded line) {
-        ask("<yellow>Écris le nouveau texte de la ligne " + (index + 1) + ". " + TextMenu.COLORS_HELP, line.text(), raw -> {
+        ask(Question.colored("Ligne " + (index + 1), "Texte de la ligne", line.text(), NamedTextColor.DARK_PURPLE), raw -> {
             String text = text(raw);
             if (text != null) set(index, new Graded(line.grade(), text));
+            return text != null;
         });
     }
 

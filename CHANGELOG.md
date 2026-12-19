@@ -6,6 +6,64 @@ Toutes les versions d'ItemCustomizer, de la plus récente à la première. Les c
 Les jars publiés sont dans les [releases](https://github.com/Andarriell/ItemCustomizer/releases). Les versions antérieures à
 la 0.23.2 ont servi aux essais et n'y sont pas.
 
+## 0.37.0 — 2026-12-19
+
+### Ajouté
+- « Tout écrire » : toute la description dans une seule fenêtre, avec les numéros de ligne. Chaque ligne garde ses effets, même après en
+  avoir ajouté, retiré ou déplacé.
+- Fenêtre d'une ligne : « Ligne précédente » et « Ligne suivante » enregistrent et passent à l'autre. « Effets » ouvre le menu des
+  couleurs, pour le nom aussi.
+- Effets d'une ligne : les autres lignes sont en haut du menu, à un clic. « Toutes les lignes » les règle d'un coup.
+- « Voir le rendu » montre un texte en couleur avant de l'enregistrer.
+
+### Modifié
+- Tout ce qui s'écrivait dans le chat s'écrit dans une fenêtre : nom, description, message, identifiant, modèle, texture de tête, don...
+  Plus de délai pour répondre, et un texte refusé revient avec la raison, à corriger.
+- Nom et description : le champ ne montre plus les balises. Corriger un mot garde les effets ; une balise écrite à la main les remplace.
+- Menu « Nom et description » : le clic droit sur une ligne ouvre ses effets, Maj + clic droit insère une ligne au-dessus. C'était
+  l'inverse.
+
+### Corrigé
+- Une ligne de description traduite par le jeu, posée par un autre plugin ou une commande, ne pouvait pas être ouverte pour la modifier.
+
+**En mettant à jour** : rien à faire. La partie `saisie` de `config.yml` ne sert plus, elle peut être effacée.
+
+## 0.36.0 — 2026-12-18
+
+### Ajouté
+- Recherche de « Créer un objet » (la boussole) : en français (« épée en diamant »), par ID (`minecraft:mace` donne cet item, seul) ou
+  par groupe du jeu (`#swords`). Le mode « Prendre l'apparence » en profite aussi.
+- `recherche.yml` : des mots à ajouter à ceux que la recherche connaît déjà.
+- `/icustom creer <item>` : avec un ID, ouvre l'éditeur directement dessus ; avec autre chose, lance la recherche. Tab complète les ID.
+  Un item en cours déjà modifié n'est remplacé qu'après un clic de confirmation.
+
+### Modifié
+- La recherche va dans tout Minecraft. Avant, elle ne sortait pas de la liste de `creation.yml` : ces items viennent maintenant en
+  premier.
+- Les résultats sont classés, du plus proche au plus lointain. Avant, ils étaient par ordre alphabétique.
+- La recherche s'écrit dans une fenêtre au lieu du chat. Si elle ne trouve rien, la fenêtre revient avec la raison.
+
+**En mettant à jour** : rien à faire, `recherche.yml` est créé au démarrage. Le commentaire en tête d'un ancien `creation.yml` dit encore
+que la recherche se limite à cette liste ; ce n'est plus vrai.
+
+## 0.35.0 — 2026-12-18
+
+### Ajouté
+- Pack de ressources : des textures pour les objets de la bibliothèque, un par un. Le README explique comment faire les siennes. Le
+  réglage `objets: true` propose le pack à tous les joueurs, même s'il ne contient que cela.
+- Pack de ressources : `retrait`, des pixels laissés devant chaque ligne d'infobulle quand `titre-centre` est sur `false`. Le texte passait
+  sur les coins du cadre.
+
+### Modifié
+- Enregistrer un objet dans la bibliothèque donne aussi son identifiant aux exemplaires identiques que l'on a sur soi. Pris avant
+  l'enregistrement, ils n'en avaient pas, donc pas la texture du pack. Ils ne comptent toujours pas dans une édition limitée.
+- Après « Enregistrer », le menu reste sur l'objet de la bibliothèque : « Mettre à jour » remplace « Enregistrer », et « Prendre
+  l'objet » en sort un vrai exemplaire, compté et certifié. Avant, il donnait une simple copie.
+
+**En mettant à jour** : rien à faire, `objets` et `retrait` s'ajoutent à la partie `pack` de `config.yml`. Avec un pack qui a des
+`largeurs` et `titre-centre: false`, le texte des infobulles avance de 8 pixels ; `retrait: 0` le remet comme avant. Un exemplaire pris avant
+l'enregistrement et rangé dans un coffre reste sans identifiant : le reprendre dans la bibliothèque.
+
 ## 0.34.0 — 2026-12-18
 
 ### Ajouté

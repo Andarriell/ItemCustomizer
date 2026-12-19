@@ -54,7 +54,6 @@ public final class LibraryDeleteMenu implements Menu {
             onCancel.run();
             return;
         }
-        plugin.chat().cancel(player);
         player.openInventory(new LibraryDeleteMenu(plugin, player, e, onCancel, onDone).inv);
     }
 

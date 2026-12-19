@@ -71,6 +71,34 @@ class PackSettingsTest {
     }
 
     @Test
+    void indentIsBounded() {
+        YamlConfiguration c = new YamlConfiguration();
+        c.set("pack.adresse", "https://exemple.fr/pack.zip");
+        c.set("pack.sha1", SHA1);
+        assertEquals(8, read(c).indent(), "d'origine si le réglage manque");
+        c.set("pack.retrait", 0);
+        assertEquals(0, read(c).indent());
+        assertEquals(List.of(), warnings);
+        c.set("pack.retrait", 500);
+        assertEquals(40, read(c).indent());
+        c.set("pack.retrait", -3);
+        assertEquals(0, read(c).indent());
+        assertEquals(2, warnings.size(), warnings.toString());
+    }
+
+    @Test
+    void itemTexturesAreForEveryone() {
+        YamlConfiguration c = new YamlConfiguration();
+        c.set("pack.adresse", "https://exemple.fr/pack.zip");
+        c.set("pack.sha1", SHA1);
+        c.set("pack.menus", true);
+        assertFalse(read(c).forEveryone(), "menus seuls : réservés à ceux qui les ouvrent");
+        c.set("pack.objets", true);
+        assertTrue(read(c).items() && read(c).forEveryone());
+        assertEquals(List.of(), warnings);
+    }
+
+    @Test
     void badSettingsAreExplained() {
         for (String url : List.of("pack.zip", "file:///C:/pack.zip", "ftp://exemple.fr/pack.zip", "https:///pack.zip", "https://a b/")) {
             assertNull(read(url, SHA1), url);
@@ -85,7 +113,7 @@ class PackSettingsTest {
     @Test
     void contentIsDescribed() {
         Settings.Pack bare = read("https://exemple.fr/pack.zip", SHA1);
-        assertFalse(bare.required() || bare.menus() || bare.effects() || bare.centered());
+        assertFalse(bare.required() || bare.menus() || bare.effects() || bare.centered() || bare.items() || bare.forEveryone());
         assertEquals(Set.of(), bare.frames());
         assertEquals(List.of(), bare.frameWidths());
         assertEquals(List.of(), bare.menuFrames());
@@ -101,6 +129,7 @@ class PackSettingsTest {
         Settings.Pack full = read(c);
         assertTrue(full.required() && full.menus());
         assertEquals(Set.of("rare", "peu-commun"), full.frames());
+        assertTrue(full.forEveryone(), "les cadres se voient sur les objets de tous");
         assertEquals(List.of(170, 200), full.frameWidths(), "triées, sans doublon");
         assertEquals(5, warnings.size(), warnings.toString());
 

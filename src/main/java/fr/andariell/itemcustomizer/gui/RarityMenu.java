@@ -114,7 +114,7 @@ final class RarityMenu extends EditorMenu {
                 "",
                 "<yellow>Clic : ouvrir")
                 : Icons.of(Material.GRAY_DYE, "<dark_gray><bold>Style du nom", "<gray>L'item garde son nom d'origine."),
-                named ? c -> TextStyleMenu.item(plugin, target, -1, this::open).open() : null);
+                named ? c -> TextStyleMenu.name(plugin, target, this::open).open() : null);
 
         button(INFO, Icons.of(Material.BOOK, "<gold><bold>Charte de rareté",
                 tiers.isEmpty() ? "<red>Aucun palier : voir raretes.yml." : "<gray>" + tiers.size() + " palier(s), définis dans",

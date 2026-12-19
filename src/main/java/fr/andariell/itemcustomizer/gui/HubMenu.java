@@ -132,7 +132,7 @@ public final class HubMenu extends EditorMenu {
                 "",
                 "<yellow>Clic gauche <gray>: enregistrer sous",
                 "<white>" + Msg.escape(plugin.library().suggestId(item)),
-                "<yellow>Clic droit <gray>: autre identifiant (chat)");
+                "<yellow>Clic droit <gray>: autre identifiant");
         button(39, saveIcon, c -> {
             ItemStack edited = target.current(); // l'item édité, pas ce qu'il tient maintenant
             if (edited == null) {
@@ -144,23 +144,25 @@ public final class HubMenu extends EditorMenu {
                 refresh();
                 return;
             }
-            // Brouillon lié : clic droit = copie sous l'identifiant proposé, Maj + clic droit = identifiant au chat.
+            // Brouillon lié : clic droit = copie sous l'identifiant proposé, Maj + clic droit = identifiant à écrire.
             if (!c.isRightClick() || linked != null && !c.isShiftClick()) {
                 // Recalculé au clic : le nom ou la bibliothèque ont pu changer depuis l'affichage.
-                save(edited, plugin.library().suggestId(edited));
-                refresh();
+                HubMenu next = save(edited, plugin.library().suggestId(edited));
+                if (next == null || next == this) refresh();
+                else next.open();
                 return;
             }
-            plugin.chat().ask(player, "<yellow>Écris l'identifiant de l'item (a-z, 0-9, _ et -, ex. <white>epee_feu</white>).",
-                    text -> {
-                        ItemStack now = target.current();
-                        if (now == null) {
-                            plugin.editor().itemChanged(player);
-                            return;
-                        }
-                        if (text != null) save(now, text);
-                        open();
-                    });
+            HubMenu[] next = {this};
+            ask(Question.id(plugin.library().suggestId(edited)), text -> {
+                ItemStack now = target.current();
+                if (now == null) {
+                    plugin.editor().itemChanged(player);
+                    return false;
+                }
+                HubMenu saved = save(now, text);
+                if (saved != null) next[0] = saved;
+                return saved != null;
+            }, () -> next[0].open());
         });
         button(41, Icons.of(Material.BOOKSHELF, "<gold><bold>Bibliothèque",
                 "<gray>Items enregistrés : prendre, donner,",
@@ -175,14 +177,16 @@ public final class HubMenu extends EditorMenu {
     }
 
     /**
-     * Enregistre l'item sous un nouvel identifiant. Un brouillon créé de zéro n'a alors plus rien à perdre ; celui
-     * d'un item de la bibliothèque, si : la copie ne met pas à jour l'original.
+     * Enregistre l'item sous un nouvel identifiant, et renvoie le menu à montrer ensuite (null : refusé). Un brouillon créé de zéro
+     * devient celui de l'item enregistré : « Prendre l'objet » en sort alors un exemplaire de la bibliothèque, au lieu
+     * d'une copie sans identifiant. Celui d'un item de la bibliothèque ne change pas : la copie est un autre item.
      */
-    private void save(ItemStack edited, String id) {
-        if (plugin.library().save(player, edited, id, false) && target instanceof DraftItem draft
-                && draft.libraryId() == null) {
-            draft.markSaved();
-        }
+    private HubMenu save(ItemStack edited, String id) {
+        if (!plugin.library().save(player, edited, id, false)) return null;
+        if (!(target instanceof DraftItem draft) || draft.libraryId() != null) return this;
+        ItemLibrary.Entry e = plugin.library().library().get(ItemLibrary.normalize(id));
+        draft.link(e.id(), e.item());
+        return new HubMenu(plugin, target); // autre titre, autres boutons
     }
 
     /**

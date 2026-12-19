@@ -74,7 +74,7 @@ final class Pickers {
     /**
      * Choix d'un joueur connecté, par sa tête (seulement ceux que {@code viewer} peut voir : un joueur caché par un
      * plugin de vanish n'apparaît pas). {@code all} ajoute « Tous les joueurs connectés » (valeur « @a »).
-     * {@code onPick} reçoit null pour « Autre joueur » (pseudo à écrire dans le chat).
+     * {@code onPick} reçoit null pour « Autre joueur » (pseudo à écrire).
      */
     static void player(Player viewer, String title, boolean all, Consumer<String> onPick,
                        Runnable onBack) {
@@ -95,7 +95,7 @@ final class Pickers {
             options.add(new PickerMenu.Option<>(head, p.getName()));
         }
         options.add(new PickerMenu.Option<>(Icons.of(Material.NAME_TAG, "<white><bold>Autre joueur",
-                "<gray>Un joueur absent, ou un sélecteur.", "", "<yellow>Clic : écrire dans le chat"), null));
+                "<gray>Un joueur absent, ou un sélecteur.", "", "<yellow>Clic : écrire"), null));
         new PickerMenu<>(viewer, title, options, onPick, onBack).open();
     }
 
@@ -111,7 +111,7 @@ final class Pickers {
         }
         options.add(new PickerMenu.Option<>(Icons.of(Material.NAME_TAG, "<white><bold>Autre son",
                 "<gray>N'importe quel son de Minecraft ou", "<gray>d'un pack de ressources, par son",
-                "<gray>identifiant.", "", "<yellow>Clic : écrire dans le chat"), null));
+                "<gray>identifiant.", "", "<yellow>Clic : écrire"), null));
         new PickerMenu<>(player, "<dark_aqua><bold>Choisir un son", options, onPick, onBack).open();
     }
 

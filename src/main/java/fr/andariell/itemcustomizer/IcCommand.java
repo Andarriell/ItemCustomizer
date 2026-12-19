@@ -77,7 +77,7 @@ final class IcCommand implements TabExecutor {
             case "aide", "help" -> help(sender, label);
             case "reload" -> {
                 plugin.reload();
-                msg.send(sender, "<green>config.yml, creation.yml, raretes.yml, "
+                msg.send(sender, "<green>config.yml, creation.yml, recherche.yml, raretes.yml, "
                         + (plugin.integrations().brewingOffered() ? "recettes-en-test.yml " : "") + "et bibliotheque.yml rechargés.");
             }
             case "donner", "give" -> {
@@ -130,7 +130,10 @@ final class IcCommand implements TabExecutor {
                 else if (!p.getInventory().getItemInMainHand().getType().isAir()) HubMenu.open(plugin, p);
                 else HomeMenu.open(plugin, p);
             }
-            case "creer" -> CreativeMenu.open(plugin, p, null);
+            case "creer" -> {
+                if (args.length < 2) CreativeMenu.open(plugin, p, (Runnable) null);
+                else CreativeMenu.open(plugin, p, join(args, 1));
+            }
             case "info" -> info(p);
             case "biblio" -> LibraryMenu.open(plugin, p);
             case "recettes" -> RecipeListMenu.open(plugin, p, null);
@@ -285,7 +288,7 @@ final class IcCommand implements TabExecutor {
         String l = "/" + Msg.escape(label);
         msg.send(to, "<gold>ItemCustomizer — personnalisation d'items :");
         List<String> lines = new ArrayList<>(List.of(
-                " creer <gray>— crée un item de zéro (sélecteur façon créatif)",
+                " creer [item] <gray>— crée un item de zéro (sans item : sélecteur façon créatif ; sinon son ID, ou une recherche)",
                 " nom [texte] <gray>— renomme (sans texte : nom d'origine)",
                 " lore <gray>— affiche le nom et la description (clic pour modifier)",
                 " lore ajouter [texte] <gray>— ligne à la fin (sans texte : vide)",
@@ -299,7 +302,7 @@ final class IcCommand implements TabExecutor {
                 " donner \\<joueur|@a> \\<id> [quantité] <gray>— aussi depuis la console",
                 " edition \\<id> \\<nombre|illimitee> <gray>— édition limitée (exemplaires numérotés avec {numero})",
                 " supprimer \\<id> <gray>— retire de la bibliothèque (confirmation demandée)",
-                " reload <gray>— recharge la config, la liste de création, la charte de rareté et la bibliothèque"));
+                " reload <gray>— recharge la config, la liste de création, les mots de la recherche, la charte de rareté et la bibliothèque"));
         if (plugin.recipes().brewery() != null) {
             lines.add(" recettes <gray>— recettes de TheBrewingProject en menu (créer, modifier, appliquer)");
         }
@@ -422,6 +425,9 @@ final class IcCommand implements TabExecutor {
                 int size = item.getType().isAir() ? 0 : ItemText.lore(item.getItemMeta()).size();
                 for (int i = 1; i <= size; i++) options.add(String.valueOf(i));
             }
+        } else if (player != null && args.length == 2 && sub.equals("creer")) {
+            // Déjà filtrés : « mace » doit aussi proposer minecraft:mace, comme les commandes du jeu.
+            return plugin.catalog().complete(args[1].toLowerCase(Locale.ROOT), player.getWorld());
         } else if (args.length == 2 && List.of("prendre", "supprimer", "sauver", "edition").contains(sub)) {
             options.addAll(plugin.library().library().ids());
         } else if (args.length == 3 && sub.equals("sauver")) {

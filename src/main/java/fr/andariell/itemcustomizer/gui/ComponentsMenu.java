@@ -225,13 +225,13 @@ final class ComponentsMenu extends EditorMenu {
                 "<gray>Texture d'armure d'un pack",
                 "<gray>(<white>monpack:armure_feu</white>).",
                 "",
-                "<yellow>Clic gauche <gray>: choisir (chat)",
+                "<yellow>Clic gauche <gray>: choisir",
                 "<yellow>Clic droit <gray>: aucune"), c -> {
             if (c.isRightClick()) {
                 edit(it -> updateEquippable(it, null));
             } else {
-                ask("<yellow>Écris la texture portée (ex. <white>monpack:armure_feu</white>).",
-                        asset == null ? null : asset.asString(), text -> plugin.editor().apply(target, it -> {
+                ask(Question.word("Texture portée", "Texture", asset == null ? null : asset.asString(),
+                        "<yellow>Par exemple <white>monpack:armure_feu</white>."), text -> plugin.editor().apply(target, it -> {
                             Key key = Values.key(text);
                             if (key == null) return invalid("identifiant attendu, comme monpack:armure_feu");
                             return updateEquippable(it, key);

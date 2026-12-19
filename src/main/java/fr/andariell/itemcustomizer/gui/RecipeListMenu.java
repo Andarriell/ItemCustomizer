@@ -11,6 +11,7 @@ import fr.andariell.itemcustomizer.brewing.RecipeFileException;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -135,7 +136,7 @@ public final class RecipeListMenu extends ButtonMenu {
                 "<gray>Tu donnes le nom de la boisson, puis",
                 "<gray>tu règles ses étapes et ses effets.",
                 "",
-                "<yellow>Clic : écrire le nom (chat)"), c -> {
+                "<yellow>Clic : écrire le nom"), c -> {
             if (confirmDiscard("nouvelle")) create();
         });
         RecipeDraft draft = desk().draft(player);
@@ -244,14 +245,14 @@ public final class RecipeListMenu extends ButtonMenu {
 
     private void create() {
         List<RecipeDraft> created = new ArrayList<>(1);
-        ask("<yellow>Écris le nom de la boisson. <gray>La couleur et le style se règlent ensuite dans le menu.", null, text -> {
+        ask(Question.colored("Nouvelle boisson", "Nom", null, NamedTextColor.WHITE,
+                "<yellow>Le texte seul suffit : la couleur et le style se règlent ensuite dans le menu."), text -> {
             String name = ItemText.source(text);
             if (name == null || ItemText.isBlank(ItemText.parse(name))) {
-                invalid("un nom visible, sans balise de clic ni de survol");
-                return;
+                return invalid("un nom visible, sans balise de clic ni de survol");
             }
             String id = desk().freeId(player, ItemText.plain(ItemText.parse(name)));
-            if (id != null) created.add(desk().start(player, BrewRecipe.blank(id, name)));
+            return id != null && created.add(desk().start(player, BrewRecipe.blank(id, name)));
         }, () -> {
             if (created.isEmpty()) open();
             else edit(created.getFirst());

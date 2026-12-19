@@ -150,7 +150,7 @@ public final class Rarities {
      * @param start début de la description propre à l'item : après l'en-tête, s'il est bien en haut
      * @param end   fin de la description propre à l'item : avant le pied, s'il est bien en bas
      */
-    record Layout(BitSet added, int start, int end) {
+    public record Layout(BitSet added, int start, int end) {
     }
 
     /**

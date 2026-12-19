@@ -1,0 +1,17 @@
+# ItemCustomizer : mots ajoutés à la recherche d'objets (la boussole de « Créer un objet »).
+#
+# Minecraft ne donne au serveur que les identifiants, en anglais. Le plugin connaît déjà environ 600 mots français
+# (épée, casque, diamant, noir...). Ici, on en ajoute, ou on change le sens d'un de ceux-là.
+#
+# - Un mot par ligne : le mot à chercher, puis ce qu'il veut dire dans les identifiants, un ou plusieurs mots au choix.
+# - Les accents, les majuscules et le pluriel ne comptent pas.
+# - Un identifiant entier marche aussi, pour ne trouver que cet item.
+# - Un mot anglais qui n'existe dans aucun identifiant est signalé dans la console, puis ignoré.
+#
+# À recharger avec /itemcustomizer reload. Supprimer ce fichier pour le retrouver comme à l'origine.
+
+mots:
+# Exemples : enlever le # du début de la ligne pour s'en servir.
+#  gourdin: "mace"
+#  tranchant: "sword axe"
+#  relique: "nether_star"

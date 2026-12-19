@@ -100,7 +100,7 @@ final class AppearanceMenu extends EditorMenu {
                 "<dark_gray>un cube violet et noir.",
                 "",
                 "<yellow>Clic gauche <gray>: choisir un item",
-                "<yellow>Maj + clic gauche <gray>: modèle de pack (chat)",
+                "<yellow>Maj + clic gauche <gray>: modèle de pack",
                 "<yellow>Clic droit <gray>: par défaut"), c -> {
             if (c.isRightClick()) {
                 edit(it -> {
@@ -115,8 +115,8 @@ final class AppearanceMenu extends EditorMenu {
                     })) open();
                 }, this::open);
             } else {
-                ask("<yellow>Écris le modèle (ex. <white>diamond</white> ou <white>monpack:epee_feu</white>).",
-                        model == null ? null : model.asString(), text -> plugin.editor().apply(target, it -> {
+                ask(Question.word("Modèle de l'item", "Modèle", model == null ? null : model.asString(),
+                        "<yellow>Par exemple <white>diamond</white> ou <white>monpack:epee_feu</white>."), text -> plugin.editor().apply(target, it -> {
                             Key key = Values.key(text);
                             if (key == null) return invalid("identifiant attendu, comme minecraft:diamond");
                             it.setData(type, key);
@@ -136,7 +136,7 @@ final class AppearanceMenu extends EditorMenu {
                 "<gray>texture selon custom_model_data :",
                 "<gray>un nombre (<white>12</white>) ou un texte (<white>rouge</white>).",
                 "",
-                "<yellow>Clic gauche <gray>: choisir (chat)",
+                "<yellow>Clic gauche <gray>: choisir",
                 "<yellow>Clic droit <gray>: retirer"), c -> {
             if (c.isRightClick()) {
                 edit(it -> {
@@ -144,8 +144,8 @@ final class AppearanceMenu extends EditorMenu {
                     return true;
                 });
             } else {
-                ask("<yellow>Écris la valeur : un nombre (ex. <white>12</white>) ou un mot (ex. <white>rouge</white>).",
-                        null, text -> plugin.editor().apply(target, it -> {
+                ask(Question.word("Données de modèle", "Valeur", null,
+                        "<yellow>Un nombre (<white>12</white>) ou un mot (<white>rouge</white>)."), text -> plugin.editor().apply(target, it -> {
                             String v = text.strip();
                             if (v.length() > 64) return invalid("64 caractères au plus");
                             Double number = Values.decimal(v, -1e6, 1e6);
@@ -238,7 +238,7 @@ final class AppearanceMenu extends EditorMenu {
                 "<gray>Fond et cadre de l'infobulle venant",
                 "<gray>d'un pack (<white>monpack:legendaire</white>).",
                 "",
-                "<yellow>Clic gauche <gray>: choisir (chat)",
+                "<yellow>Clic gauche <gray>: choisir",
                 "<yellow>Clic droit <gray>: normal"), c -> {
             if (c.isRightClick()) {
                 edit(it -> {
@@ -246,8 +246,8 @@ final class AppearanceMenu extends EditorMenu {
                     return true;
                 });
             } else {
-                ask("<yellow>Écris le style (ex. <white>monpack:legendaire</white>).",
-                        style == null ? null : style.asString(), text -> plugin.editor().apply(target, it -> {
+                ask(Question.word("Style d'infobulle", "Style", style == null ? null : style.asString(),
+                        "<yellow>Par exemple <white>monpack:legendaire</white>."), text -> plugin.editor().apply(target, it -> {
                             Key key = Values.key(text);
                             if (key == null) return invalid("identifiant attendu, comme monpack:legendaire");
                             it.setData(type, key);

@@ -21,6 +21,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
+import java.util.function.UnaryOperator;
 
 /**
  * Style du nom ou d'une ligne de description, sans balises à écrire : couleur unie, dégradé (tout prêt ou à ses
@@ -44,19 +46,25 @@ final class TextStyleMenu extends ButtonMenu {
         /** Couleur qu'a le texte quand il n'en a pas à lui : sans elle, un aperçu prendrait le gris du menu. */
         TextColor base();
 
-        boolean apply(TextStyle style);
+        /** {@code change} : le nouveau style à partir de l'actuel. */
+        boolean apply(UnaryOperator<TextStyle> change);
 
         /** Couleur normale du texte, une fois retiré tout ce qui la change. */
         default TextColor normal() {
             return base();
         }
 
-        /** Applique {@code style}, sans couleur : le texte reprend {@link #normal}. */
-        default boolean applyPlain(TextStyle style) {
-            return apply(style);
+        /** Comme {@link #apply}, quand le nouveau style est sans couleur : le texte reprend {@link #normal}. */
+        default boolean applyPlain(UnaryOperator<TextStyle> change) {
+            return apply(change);
         }
 
         Runnable back();
+
+        /** Les autres lignes de la même description, pour passer de l'une à l'autre ; null : ce texte est seul. */
+        default Lines lines() {
+            return null;
+        }
 
         /** Palier de rareté dont le texte peut prendre les couleurs, ou null. */
         default Rarities.Tier tier() {
@@ -73,15 +81,37 @@ final class TextStyleMenu extends ButtonMenu {
         }
     }
 
-    /** Nom ({@code line} = -1) ou ligne de description de l'item édité. */
-    static TextStyleMenu item(ItemCustomizerPlugin plugin, EditTarget target, int line) {
-        return item(plugin, target, line, () -> new TextMenu(plugin, target).open());
+    /**
+     * @param lore    toute la description
+     * @param styled  rangs des lignes qu'on peut mettre en forme
+     * @param current rang de celle qu'on règle, ou {@link #ALL}
+     * @param go      passe à une autre, ou à toutes
+     */
+    record Lines(List<Component> lore, List<Integer> styled, int current, IntConsumer go) {
     }
 
+    /** Ce qui se règle, à la place d'un rang de ligne : le nom, ou toutes les lignes à la fois. */
+    static final int NAME = -1, ALL = -2;
+
     /** {@code onBack} : rouvre le menu d'où l'on vient. */
-    static TextStyleMenu item(ItemCustomizerPlugin plugin, EditTarget target, int line, Runnable onBack) {
-        return new TextStyleMenu(plugin, target.player(), line < 0 ? "Style du nom" : "Style de la ligne " + (line + 1),
-                line < 0, new Subject() {
+    static TextStyleMenu name(ItemCustomizerPlugin plugin, EditTarget target, Runnable onBack) {
+        return item(plugin, target, NAME, line -> onBack.run());
+    }
+
+    /**
+     * Nom, ligne de description ou toutes les lignes de l'item édité. {@code onBack} rouvre le menu d'où l'on vient ; il
+     * reçoit ce qui était réglé, puisqu'on peut passer d'une ligne à l'autre.
+     */
+    static TextStyleMenu item(ItemCustomizerPlugin plugin, EditTarget target, int line, IntConsumer onBack) {
+        return new TextStyleMenu(plugin, target.player(), line == NAME ? "Style du nom"
+                : line == ALL ? "Style de toutes les lignes" : "Style de la ligne " + (line + 1), line == NAME, new Subject() {
+            /** Le texte montré en aperçu : pour toutes les lignes, la première. */
+            private int shown() {
+                if (line != ALL) return line;
+                List<Integer> own = TextEditor.ownLines(target.current());
+                return own.isEmpty() ? Integer.MAX_VALUE : own.getFirst();
+            }
+
             @Override
             public boolean available() {
                 return target.current() != null;
@@ -99,51 +129,59 @@ final class TextStyleMenu extends ButtonMenu {
 
             @Override
             public TextEditor.Styled style() {
-                return TextEditor.style(target.current(), line);
+                return TextEditor.style(target.current(), shown());
             }
 
             @Override
             public String plain() {
                 ItemMeta meta = target.current().getItemMeta();
-                return ItemText.plain(line < 0 ? ItemText.name(meta) : ItemText.lore(meta).get(line));
+                return ItemText.plain(line == NAME ? ItemText.name(meta) : ItemText.lore(meta).get(shown()));
             }
 
             @Override
             public TextColor base() {
-                return line < 0 ? nameColor(target.current()) : NamedTextColor.DARK_PURPLE;
+                return line == NAME ? nameColor(target.current()) : NamedTextColor.DARK_PURPLE;
             }
 
             @Override
             public TextColor normal() {
-                if (line >= 0) return base();
+                if (line != NAME) return base();
                 ItemStack item = target.current().clone();
                 item.resetData(DataComponentTypes.RARITY);
                 return nameColor(item);
             }
 
             @Override
-            public boolean applyPlain(TextStyle style) {
-                return plugin.texts().setPlainStyle(target, line, style);
+            public boolean applyPlain(UnaryOperator<TextStyle> change) {
+                return line == NAME ? plugin.texts().setPlainStyle(target, line, change.apply(style().style())) : apply(change);
             }
 
             @Override
-            public boolean apply(TextStyle style) {
-                return plugin.texts().setStyle(target, line, style);
+            public boolean apply(UnaryOperator<TextStyle> change) {
+                return line == ALL ? plugin.texts().setStyles(target, change)
+                        : plugin.texts().setStyle(target, line, change.apply(style().style()));
+            }
+
+            @Override
+            public Lines lines() {
+                ItemStack item = target.current();
+                return line == NAME ? null : new Lines(ItemText.lore(item.getItemMeta()), TextEditor.ownLines(item), line,
+                        other -> item(plugin, target, other, onBack).open());
             }
 
             @Override
             public Runnable back() {
-                return onBack;
+                return () -> onBack.accept(line);
             }
 
             @Override
             public Rarities.Tier tier() {
-                return line < 0 ? Rarities.find(plugin.rarities(), TextEditor.rarity(target.current())) : null;
+                return line == NAME ? Rarities.find(plugin.rarities(), TextEditor.rarity(target.current())) : null;
             }
 
             @Override
             public Runnable chooseTier() {
-                return line >= 0 || tier() != null || plugin.rarities().isEmpty() ? null
+                return line != NAME || tier() != null || plugin.rarities().isEmpty() ? null
                         : () -> RarityMenu.open(plugin, target, () -> item(plugin, target, line, onBack).open());
             }
 
@@ -156,6 +194,9 @@ final class TextStyleMenu extends ButtonMenu {
     }
 
     private static final int SOLID = 10, FROM = 12, TO = 13, TIER = 14, NO_COLOR = 16, RESET = 25, INFO = 49;
+    /** Lignes de la description, autour de l'aperçu. Les flèches et « Toutes les lignes » sont en bas. */
+    private static final int[] TABS = {0, 1, 2, 3, 5, 6, 7, 8};
+    private static final int PREVIOUS = 48, NEXT = 50, EVERY = 51;
     private static final int[] DECO_SLOTS = {19, 20, 21, 22};
     private static final TextDecoration[] DECOS = {TextDecoration.BOLD, TextDecoration.ITALIC,
             TextDecoration.UNDERLINED, TextDecoration.STRIKETHROUGH};
@@ -231,6 +272,8 @@ final class TextStyleMenu extends ButtonMenu {
 
     @Override
     protected void draw() {
+        Lines lines = subject.lines();
+        if (lines != null) drawLines(lines);
         TextEditor.Styled styled = subject.style();
         if (styled == null) {
             // Nom retiré ou ligne vidée entre-temps : rien à mettre en forme, retour au menu du texte.
@@ -239,6 +282,8 @@ final class TextStyleMenu extends ButtonMenu {
                     "", "<yellow>Clic : retour"), c -> subject.back().run());
             return;
         }
+        // Toutes les lignes à la fois : ce que l'aperçu (la première) a déjà peut manquer aux autres.
+        boolean several = lines != null && lines.current() == ALL;
         TextStyle style = styled.style();
         String plain = subject.plain();
         List<TextColor> colors = style.colors();
@@ -253,7 +298,7 @@ final class TextStyleMenu extends ButtonMenu {
                 : Icons.of(Material.WHITE_DYE, "<white><bold>Couleur unie", solidLore);
         button(SOLID, solid, c -> pickColor("<dark_aqua><bold>Couleur du texte",
                 colors.size() == 1 ? bukkit(colors.getFirst()) : null, false,
-                chosen -> apply(style.withColors(List.of(adventure(chosen))))));
+                chosen -> apply(s -> s.withColors(List.of(adventure(chosen))))));
 
         // Dégradé à ses couleurs : début et fin, chacun réglé à part (l'aperçu se met à jour entre les deux).
         TextColor from = colors.isEmpty() ? TextColor.color(0xFFFFFF) : colors.getFirst();
@@ -261,11 +306,11 @@ final class TextStyleMenu extends ButtonMenu {
         button(FROM, ColorMenu.swatch(bukkit(from), "<white><bold>Dégradé : début", List.of(
                 "<gray>Couleur de la première lettre.", "<" + TextStyle.hex(from) + ">■ <white>" + TextStyle.hex(from), "",
                 "<yellow>Clic : choisir dans la palette")), c -> pickColor("<dark_aqua><bold>Début du dégradé",
-                bukkit(from), false, chosen -> apply(style.withColors(gradient(adventure(chosen), to)))));
+                bukkit(from), false, chosen -> apply(s -> s.withColors(gradient(adventure(chosen), to)))));
         button(TO, ColorMenu.swatch(bukkit(to), "<white><bold>Dégradé : fin", List.of(
                 "<gray>Couleur de la dernière lettre.", "<" + TextStyle.hex(to) + ">■ <white>" + TextStyle.hex(to), "",
                 "<yellow>Clic : choisir dans la palette")), c -> pickColor("<dark_aqua><bold>Fin du dégradé",
-                bukkit(to), false, chosen -> apply(style.withColors(gradient(from, adventure(chosen))))));
+                bukkit(to), false, chosen -> apply(s -> s.withColors(gradient(from, adventure(chosen))))));
 
         Rarities.Tier tier = subject.tier();
         boolean matchesTier = false;
@@ -305,8 +350,8 @@ final class TextStyleMenu extends ButtonMenu {
                 Msg.item("<gray>Aperçu :"),
                 preview(style.withColors(List.of()), plain, normal),
                 Component.empty(),
-                Msg.item(bare ? "<green>Actuel" : "<yellow>Clic : retirer la couleur"))),
-                bare ? null : c -> applyPlain(style.withColors(List.of())));
+                Msg.item(bare && !several ? "<green>Actuel" : "<yellow>Clic : retirer la couleur"))),
+                bare && !several ? null : c -> applyPlain(s -> s.withColors(List.of())));
 
         for (int i = 0; i < DECOS.length; i++) {
             TextDecoration d = DECOS[i];
@@ -320,10 +365,10 @@ final class TextStyleMenu extends ButtonMenu {
                     Msg.item("<gray>Avec cet effet :"),
                     sample,
                     Component.empty(),
-                    Msg.item("<yellow>Clic : " + (on ? "désactiver" : "activer")))), on), c -> apply(style.with(d, !on)));
+                    Msg.item("<yellow>Clic : " + (on ? "désactiver" : "activer")))), on), c -> apply(s -> s.with(d, !on)));
         }
 
-        boolean styledAtAll = !style.equals(TextStyle.NONE) || !bare;
+        boolean styledAtAll = !style.equals(TextStyle.NONE) || !bare || several;
         button(RESET, Icons.of(Material.BUCKET, Msg.item("<white><bold>Texte brut"), List.of(
                 Msg.item("<gray>Retire couleur et mise en forme."),
                 Component.empty(),
@@ -331,7 +376,7 @@ final class TextStyleMenu extends ButtonMenu {
                 preview(TextStyle.NONE, plain, normal),
                 Component.empty(),
                 Msg.item(styledAtAll ? "<yellow>Clic : tout retirer" : "<green>Actuel"))),
-                styledAtAll ? c -> applyPlain(TextStyle.NONE) : null);
+                styledAtAll ? c -> applyPlain(s -> TextStyle.NONE) : null);
 
         for (int i = 0; i < PRESETS.size() && i < PRESET_SLOTS.length; i++) {
             Preset p = PRESETS.get(i);
@@ -342,20 +387,60 @@ final class TextStyleMenu extends ButtonMenu {
                     Msg.item("<gray>Aperçu :"),
                     preview(next, plain, base),
                     Component.empty(),
-                    Msg.item(active ? "<green>Dégradé actuel" : "<yellow>Clic : appliquer")));
-            button(PRESET_SLOTS[i], Icons.glow(icon, active), active ? null : c -> apply(next));
+                    Msg.item(active && !several ? "<green>Dégradé actuel" : "<yellow>Clic : appliquer")));
+            button(PRESET_SLOTS[i], Icons.glow(icon, active), active && !several ? null : c -> apply(s -> s.withColors(p.colors())));
         }
 
         List<String> info = new ArrayList<>(List.of(
                 "<gray>Le texte ne change pas : seule sa",
                 "<gray>mise en forme est réglée ici. Pour",
                 "<gray>changer le texte : menu précédent."));
+        if (several) info.addAll(List.of("", "<gray>L'aperçu montre la première ligne ; chaque", "<gray>clic règle les "
+                + lines.styled().size() + " lignes."));
+        else if (lines != null && lines.styled().size() > 1) info.addAll(List.of("",
+                "<gray>Autre ligne : les papiers numérotés en haut,", "<gray>ou les flèches à côté de ce livre."));
         if (!styled.exact() && !matchesTier) {
             info.addAll(List.of("", "<gold>Ce texte a été mis en forme à la main",
                     "<gold>(balises, codes &, charte de rareté) :",
                     "<gold>le régler ici remplace cette forme."));
         }
         button(INFO, Icons.of(Material.BOOK, "<gold><bold>" + title, info), null);
+    }
+
+    /** Un papier numéroté par ligne, en haut, et les flèches : on règle toute la description sans quitter ce menu. */
+    private void drawLines(Lines lines) {
+        List<Integer> all = lines.styled();
+        int current = lines.current();
+        if (all.size() < 2 && all.contains(current)) return; // pas d'autre ligne
+        int before = 0; // lignes avant celle qu'on règle
+        while (before < all.size() && all.get(before) < current) before++;
+        int first = Math.clamp(before - TABS.length / 2, 0, Math.max(0, all.size() - TABS.length));
+        for (int i = 0; i < TABS.length && first + i < all.size(); i++) {
+            int line = all.get(first + i);
+            button(TABS[i], Icons.glow(lineIcon(Material.PAPER, lines, line, "Ligne " + (line + 1)), line == current),
+                    line == current ? null : c -> lines.go().accept(line));
+        }
+        if (before > 0) {
+            int line = all.get(before - 1);
+            button(PREVIOUS, lineIcon(Material.ARROW, lines, line, "« Ligne précédente"), c -> lines.go().accept(line));
+        }
+        int after = all.contains(current) ? before + 1 : before;
+        if (current != ALL && after < all.size()) {
+            int line = all.get(after);
+            button(NEXT, lineIcon(Material.ARROW, lines, line, "Ligne suivante »"), c -> lines.go().accept(line));
+        }
+        boolean every = current == ALL;
+        if (!all.isEmpty()) button(EVERY, Icons.glow(Icons.of(Material.BOOKSHELF, "<white><bold>Toutes les lignes",
+                "<gray>Règle les " + all.size() + " lignes d'un coup : une", "<gray>couleur, un dégradé, le gras...", "",
+                every ? "<yellow>Clic : revenir à une seule ligne" : "<yellow>Clic : régler toutes les lignes"), every),
+                c -> lines.go().accept(every ? all.getFirst() : ALL));
+    }
+
+    private static ItemStack lineIcon(Material icon, Lines lines, int line, String title) {
+        return Icons.numbered(Icons.of(icon, Msg.item("<white><bold>" + title), List.of(
+                lines.lore().get(line).colorIfAbsent(NamedTextColor.DARK_PURPLE),
+                Component.empty(),
+                Msg.item(line == lines.current() ? "<green>Réglée en ce moment" : "<yellow>Clic : régler cette ligne"))), line + 1);
     }
 
     /** Le texte avec ce style, tel qu'il s'affichera sur l'item ({@code base} : couleur quand il n'en a pas). */
@@ -367,7 +452,7 @@ final class TextStyleMenu extends ButtonMenu {
      * Couleur que Minecraft donne à un nom sans couleur : celle de la rareté, un cran plus haut si l'item est
      * enchanté (règle du jeu).
      */
-    private static TextColor nameColor(ItemStack item) {
+    static TextColor nameColor(ItemStack item) {
         ItemRarity r = item.getData(DataComponentTypes.RARITY);
         if (r == null) r = ItemRarity.COMMON;
         if (!item.getEnchantments().isEmpty()) {
@@ -384,14 +469,14 @@ final class TextStyleMenu extends ButtonMenu {
         return from.equals(to) ? List.of(from) : List.of(from, to);
     }
 
-    private boolean apply(TextStyle style) {
-        boolean ok = subject.apply(style);
+    private boolean apply(UnaryOperator<TextStyle> change) {
+        boolean ok = subject.apply(change);
         refresh();
         return ok;
     }
 
-    private void applyPlain(TextStyle style) {
-        subject.applyPlain(style);
+    private void applyPlain(UnaryOperator<TextStyle> change) {
+        subject.applyPlain(change);
         refresh();
     }
 

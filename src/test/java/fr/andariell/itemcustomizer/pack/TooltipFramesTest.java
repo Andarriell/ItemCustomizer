@@ -24,8 +24,9 @@ class TooltipFramesTest {
 
     private static final Set<String> TIERS = Set.of("rare");
     private static final List<Integer> MENUS = List.of(100, 170, 240);
-    private static final TooltipFrames FRAMES = new TooltipFrames(TIERS, List.of(170, 200, 240), MENUS, false);
-    private static final TooltipFrames CENTERED = new TooltipFrames(TIERS, List.of(170, 200, 240), MENUS, true);
+    private static final TooltipFrames FRAMES = new TooltipFrames(TIERS, List.of(170, 200, 240), MENUS, false, 0);
+    private static final TooltipFrames INDENTED = new TooltipFrames(TIERS, List.of(170, 200, 240), MENUS, false, 6);
+    private static final TooltipFrames CENTERED = new TooltipFrames(TIERS, List.of(170, 200, 240), MENUS, true, 0);
 
     private static final Component HEADER = Component.text("— Objet rare —");
 
@@ -57,7 +58,7 @@ class TooltipFramesTest {
     @Test
     void withoutWidthsTheTextIsUntouched() {
         List<Component> lore = lore("Une ligne", "", "Rare");
-        TooltipFrames.Frame f = frame(new TooltipFrames(TIERS, List.of(), List.of(), false), Component.text("Épée"), lore);
+        TooltipFrames.Frame f = frame(new TooltipFrames(TIERS, List.of(), List.of(), false, 0), Component.text("Épée"), lore);
         assertEquals("itemcustomizer:infobulle/rare", f.style().asString());
         assertSame(lore, f.lore());
     }
@@ -102,6 +103,36 @@ class TooltipFramesTest {
             assertTrue(wide.stream().anyMatch(l -> shown(l) == 170));
             assertEquals(before, TooltipFrames.originalLore(wide));
         }
+    }
+
+    @Test
+    void everyLineLeavesTheCorners() {
+        for (int letters = 1; letters <= 45; letters++) {
+            Component name = Component.text("a".repeat(letters)).color(NamedTextColor.GOLD);
+            for (List<Component> before : List.of(lore("Une ligne", "", "Rare"), lore("Une ligne", "Rare"), lore("a".repeat(letters)))) {
+                TooltipFrames.Frame f = frame(INDENTED, name, before);
+                int text = 6 * letters + 12, wanted = text <= 170 ? 170 : text <= 200 ? 200 : Math.max(240, text);
+                assertEquals("itemcustomizer:infobulle/rare_" + Math.min(wanted, 240), f.style().asString());
+                assertEquals(name, f.name().children().get(1));
+                assertEquals(6, gap(f.name().children().getFirst()));
+                assertEquals(6, gap(f.name().children().getLast()));
+                assertEquals(before.size(), f.lore().size(), "aucune ligne en plus");
+                assertEquals(wanted, f.lore().stream().mapToInt(TooltipFramesTest::shown).max().orElseThrow(), "même vide à droite");
+                for (int i = 0; i < before.size(); i++) {
+                    if (TextWidth.of(before.get(i)) > 0) assertEquals(6, gap(f.lore().get(i).children().getFirst()));
+                }
+                assertEquals(before, TooltipFrames.originalLore(f.lore()));
+                assertEquals(name, TooltipFrames.originalName(f.name()));
+                assertFalse(TooltipFrames.isBorrowed(f.name()));
+            }
+        }
+        Component name = Component.text("Épée");
+        assertSame(name, INDENTED.frame("rare", name, lore("Rare"), new BitSet(), false).name(), "devant une enclume");
+        assertEquals(6, gap(INDENTED.button(name, lore("Une ligne")).name().children().getFirst()), "les boutons aussi");
+        List<Component> lore = lore("Rare");
+        assertSame(lore, frame(new TooltipFrames(TIERS, List.of(), List.of(), false, 6), name, lore).lore(), "sans largeurs, pas de police d'espaces");
+        assertEquals(frame(CENTERED, name, lore).lore(), frame(new TooltipFrames(TIERS, List.of(170, 200, 240), MENUS, true, 6), name, lore).lore(),
+                "centré : sans effet");
     }
 
     @Test
@@ -180,7 +211,9 @@ class TooltipFramesTest {
     @Test
     void noneMeansNothingToSend() {
         assertTrue(TooltipFrames.NONE.none());
-        assertFalse(new TooltipFrames(Set.of(), List.of(), MENUS, true).none());
-        assertFalse(new TooltipFrames(TIERS, List.of(), List.of(), false).none());
+        assertFalse(new TooltipFrames(Set.of(), List.of(), MENUS, true, 0).none());
+        assertFalse(new TooltipFrames(TIERS, List.of(), List.of(), false, 0).none());
+        assertTrue(INDENTED.movesNames() && CENTERED.movesNames());
+        assertFalse(FRAMES.movesNames() || new TooltipFrames(TIERS, List.of(), List.of(), false, 6).movesNames());
     }
 }

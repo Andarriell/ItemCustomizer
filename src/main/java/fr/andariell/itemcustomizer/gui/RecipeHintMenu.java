@@ -194,14 +194,15 @@ final class RecipeHintMenu extends RecipeEditMenu {
                 open();
                 return;
             }
-            ask("<yellow>Écris le pseudo du joueur (ou un sélecteur comme <white>@a</white>).", null,
-                    text -> giveTo(text.strip(), item));
+            ask(Question.word("Donner " + what, "Pseudo", null,
+                    "<yellow>Un joueur connecté, ou un sélecteur comme <white>@a</white>."), text -> giveTo(text.strip(), item));
         }, this::open);
     }
 
-    private void giveTo(String target, Supplier<ItemStack> item) {
-        if (!available() || !known()) return;
+    /** False si rien n'a été donné (raison déjà dite). */
+    private boolean giveTo(String target, Supplier<ItemStack> item) {
+        if (!available() || !known()) return false;
         ItemStack given = item.get();
-        if (given != null && !given.isEmpty()) plugin.library().giveItem(player, target, given);
+        return given != null && !given.isEmpty() && plugin.library().giveItem(player, target, given);
     }
 }

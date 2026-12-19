@@ -10,6 +10,7 @@ import fr.andariell.itemcustomizer.text.TextSource;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -89,7 +90,6 @@ final class PluginItemsMenu implements Menu {
     }
 
     private void open() {
-        plugin.chat().cancel(player);
         icons.clear();
         render();
         player.openInventory(inv);
@@ -198,23 +198,24 @@ final class PluginItemsMenu implements Menu {
         return Icons.glow(Icons.of(Material.HONEYCOMB, Msg.item("<gold><bold>Scellée"), lore), seal != null);
     }
 
-    /** Étiquette écrite dans le chat : nettoyée (balises sûres seulement), puis le menu est rouvert. */
+    /** Étiquette écrite dans une fenêtre : nettoyée (balises sûres seulement), puis le menu est rouvert. */
     private void askSealLabel() {
-        plugin.chat().ask(player, "<yellow>Écris l'étiquette de la boisson scellée (ex. <white>Cuvée de Noël 2026</white>). "
-                + TextMenu.COLORS_HELP, seal == null || seal.isEmpty() ? null : seal, text -> {
-            if (text != null && !text.isBlank()) {
-                Component label = ItemText.parse(text.strip());
-                if (ItemText.visibleLength(label) > SEAL_MAX) {
-                    plugin.msg().send(player, "<red>Étiquette trop longue (" + SEAL_MAX + " caractères au plus).");
-                } else if (ItemText.plain(label).isBlank()) {
-                    plugin.msg().send(player, "<red>Étiquette vide.");
-                } else {
-                    seal = ItemText.toMiniMessage(label);
-                    pendingReplace = null;
-                }
+        AskDialog.open(plugin, player, Question.colored("Étiquette de la boisson scellée", "Étiquette",
+                seal == null || seal.isEmpty() ? null : seal, NamedTextColor.WHITE,
+                "<yellow>Par exemple <white>Cuvée de Noël 2026</white>."), text -> {
+            Component label = ItemText.parse(text.strip());
+            if (ItemText.visibleLength(label) > SEAL_MAX) {
+                plugin.msg().send(player, "<red>Étiquette trop longue (" + SEAL_MAX + " caractères au plus).");
+                return false;
             }
-            if (player.isOnline() && player.hasPermission(Perms.STAFF)) open();
-        });
+            if (ItemText.plain(label).isBlank()) {
+                plugin.msg().send(player, "<red>Étiquette vide.");
+                return false;
+            }
+            seal = ItemText.toMiniMessage(label);
+            pendingReplace = null;
+            return true;
+        }, () -> player.hasPermission(Perms.STAFF), this::open, () -> { });
     }
 
     private ItemStack tabIcon(ItemProvider p, boolean open) {

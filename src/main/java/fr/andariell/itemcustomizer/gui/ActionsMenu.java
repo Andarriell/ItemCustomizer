@@ -17,6 +17,7 @@ import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.inventory.ItemStack;
@@ -279,16 +280,16 @@ final class ActionsMenu extends EditorMenu {
 
     private void addAction(Trigger trigger, Type type) {
         switch (type) {
-            case MESSAGE -> ask("<yellow>Écris le message. " + TextMenu.COLORS_HELP
-                            + " <gray>{joueur} = pseudo, {cible_nom} = nom de la cible.", null,
-                    text -> add(trigger, type, text.length() > ItemBehavior.MAX_VALUE_LENGTH ? null : text,
-                            "texte trop long"));
+            case MESSAGE -> ask(Question.colored(typeName(type) + " : " + trigger.label.toLowerCase(Locale.ROOT), "Message", null,
+                            NamedTextColor.WHITE, "<white><aqua>{joueur}</aqua> = son pseudo, <aqua>{cible_nom}</aqua> = nom de la cible.")
+                            .withMaxLength(ItemBehavior.MAX_VALUE_LENGTH), text -> add(trigger, type, text, ""));
             case SON -> Pickers.sound(player, key -> {
                 if (key != null) {
                     adjustSound(trigger, key);
                 } else {
-                    ask("<yellow>Écris le son, puis le volume et la hauteur si besoin, ex. <white>monpack:cloche</white> "
-                            + "ou <white>block.note_block.pling 1 2</white>.", null, text -> add(trigger, type, sound(text),
+                    ask(Question.word("Autre son", "Son, volume et hauteur", null, "<yellow>Le son, puis le volume et la hauteur si "
+                            + "besoin.", "<yellow>Par exemple <white>monpack:cloche</white> ou "
+                            + "<white>block.note_block.pling 1 2</white>."), text -> add(trigger, type, sound(text),
                             "son (identifiant), volume de 0,1 à 10, hauteur de 0,5 à 2"));
                 }
             }, () -> pickType(trigger));
@@ -300,7 +301,7 @@ final class ActionsMenu extends EditorMenu {
     }
 
     /**
-     * Demande une commande dans une fenêtre (voir {@link CommandDialog}), rouverte avec la raison tant qu'elle est
+     * Demande une commande dans une fenêtre (voir {@link TextDialog}), rouverte avec la raison tant qu'elle est
      * refusée. {@code apply} l'enregistre et renvoie true si c'est accepté ; {@code back} : suite après « Annuler ».
      */
     private void askCommand(Trigger trigger, String text, String problem, Predicate<String> apply, Runnable back) {
@@ -310,8 +311,9 @@ final class ActionsMenu extends EditorMenu {
             back.run();
             return;
         }
-        CommandDialog.open(plugin, player, Component.text(typeName(Type.COMMANDE) + " : " + trigger.label.toLowerCase(Locale.ROOT)),
-                commandHelp(trigger, allowed, problem), text, typed -> {
+        TextDialog.open(plugin, player, Component.text(typeName(Type.COMMANDE) + " : " + trigger.label.toLowerCase(Locale.ROOT)),
+                commandHelp(trigger, allowed, problem),
+                new TextDialog.Field("Commande de la console", ItemBehavior.MAX_VALUE_LENGTH, text, "Terminé"), typed -> {
             String why = null;
             String cmd = typed == null ? null : typed.strip();
             if (cmd != null) {

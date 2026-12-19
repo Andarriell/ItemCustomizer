@@ -7,6 +7,8 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -19,6 +21,11 @@ public final class Msg {
 
     private final Supplier<String> prefix;
     private final Supplier<String> command;
+    /** Voir {@link #hold}. Par thread : un message envoyé d'ailleurs au même moment part normalement. */
+    private final ThreadLocal<Held> held = new ThreadLocal<>();
+
+    private record Held(CommandSender to, List<Component> messages) {
+    }
 
     public Msg(Supplier<String> prefix, Supplier<String> command) {
         this.prefix = prefix;
@@ -31,7 +38,31 @@ public final class Msg {
     }
 
     public void send(CommandSender to, String miniMessage, TagResolver... resolvers) {
-        to.sendMessage(MM.deserialize(prefix.get() + miniMessage, resolvers));
+        Held kept = held.get();
+        if (kept != null && kept.to().equals(to)) kept.messages().add(MM.deserialize(miniMessage, resolvers));
+        else to.sendMessage(MM.deserialize(prefix.get() + miniMessage, resolvers));
+    }
+
+    /**
+     * Les messages que {@code action} aurait envoyés à {@code to}, gardés au lieu de partir dans son chat : une fenêtre
+     * peut ainsi montrer elle-même pourquoi une réponse est refusée. Sinon, les remettre avec {@link #deliver}.
+     */
+    public List<Component> hold(CommandSender to, Runnable action) {
+        Held before = held.get();
+        Held now = new Held(to, new ArrayList<>());
+        held.set(now);
+        try {
+            action.run();
+        } finally {
+            if (before == null) held.remove();
+            else held.set(before);
+        }
+        return now.messages();
+    }
+
+    /** Envoie des messages gardés par {@link #hold}. */
+    public void deliver(CommandSender to, List<Component> messages) {
+        for (Component message : messages) to.sendMessage(MM.deserialize(prefix.get()).append(message));
     }
 
     public static Component parse(String miniMessage, TagResolver... resolvers) {

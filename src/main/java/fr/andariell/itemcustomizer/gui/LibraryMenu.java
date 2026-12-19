@@ -76,7 +76,6 @@ public final class LibraryMenu implements Menu {
 
     /** Rouvre la bibliothèque telle qu'on l'a laissée (page, catégorie). */
     void open() {
-        plugin.chat().cancel(player);
         render();
         player.openInventory(inv);
     }
@@ -141,7 +140,7 @@ public final class LibraryMenu implements Menu {
                 : Icons.of(Material.WRITABLE_BOOK, "<white><bold>Enregistrer l'item en main",
                 "<yellow>Clic gauche <gray>: enregistrer sous",
                 "<white>" + Msg.escape(actions().suggestId(held)),
-                "<yellow>Clic droit <gray>: autre identifiant (chat)"));
+                "<yellow>Clic droit <gray>: autre identifiant"));
         if (!all.isEmpty() && canDelete()) inv.setItem(DELETE, deleteButton());
         inv.setItem(INFO, Icons.of(Material.BOOK, "<gold><bold>Bibliothèque",
                 "<gray>" + all.size() + " item(s)" + (category != null ? " dans cette catégorie" : "")
@@ -288,11 +287,8 @@ public final class LibraryMenu implements Menu {
                     render();
                     return;
                 }
-                plugin.chat().ask(player, "<yellow>Écris l'identifiant de l'item (a-z, 0-9, _ et -, ex. <white>epee_feu</white>).",
-                        text -> {
-                            if (text != null) actions().save(player, text, false);
-                            if (player.hasPermission(Perms.STAFF)) open();
-                        });
+                AskDialog.open(plugin, player, Question.id(actions().suggestId(held)), text -> actions().save(player, text, false),
+                        () -> player.hasPermission(Perms.STAFF), this::open, () -> { });
             }
             case DELETE -> {
                 if (!canDelete()) return;
@@ -341,23 +337,19 @@ public final class LibraryMenu implements Menu {
                 adjustAmount(e, name, back);
                 return;
             }
-            plugin.chat().ask(player, "<yellow>Écris le pseudo du joueur (ou un sélecteur comme <white>@a</white>), et la "
-                            + "quantité si besoin (ex. <white>Steve 3</white>).",
-                    text -> {
-                        if (text != null) {
-                            String[] parts = text.strip().split("\\s+");
-                            int amount = 1;
-                            if (parts.length >= 2) {
-                                try {
-                                    amount = Integer.parseInt(parts[1]);
-                                } catch (NumberFormatException ex) {
-                                    amount = -1; // refusé avec un message par giveTo
-                                }
-                            }
-                            actions().giveTo(player, parts[0], id, amount);
-                        }
-                        if (player.hasPermission(Perms.ANIMATEUR)) back.run();
-                    });
+            AskDialog.open(plugin, player, Question.word("Donner « " + id + " »", "Pseudo, et quantité si besoin", null,
+                    "<yellow>Un joueur connecté, ou un sélecteur comme <white>@a</white>. Par exemple <white>Steve 3</white>."), text -> {
+                String[] parts = text.strip().split("\\s+");
+                int amount = 1;
+                if (parts.length >= 2) {
+                    try {
+                        amount = Integer.parseInt(parts[1]);
+                    } catch (NumberFormatException ex) {
+                        amount = -1; // refusé avec un message par giveTo
+                    }
+                }
+                return actions().giveTo(player, parts[0], id, amount);
+            }, () -> player.hasPermission(Perms.ANIMATEUR), back, () -> { });
         }, back);
     }
 

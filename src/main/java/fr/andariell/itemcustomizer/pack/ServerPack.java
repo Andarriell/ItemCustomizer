@@ -27,8 +27,9 @@ import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
- * Pack de ressources du serveur (pack dans config.yml) : décor des menus, icônes d'effets et cadres d'infobulle. Seul celui qui l'a chargé les
- * voit. Pour les autres, rien ne change : des textures absentes donneraient des caractères inconnus et des damiers violets.
+ * Pack de ressources du serveur (pack dans config.yml) : décor des menus, icônes d'effets, cadres d'infobulle et textures
+ * d'objets. Seul celui qui l'a chargé les voit. Les textures d'objets ne demandent rien ici : le pack reconnaît l'item à
+ * son identifiant (voir ItemLibrary.ID_TAG). Pour les autres, rien ne change : des textures absentes donneraient des caractères inconnus et des damiers violets.
  */
 public final class ServerPack implements Listener {
 
@@ -68,7 +69,7 @@ public final class ServerPack implements Listener {
         boolean sameFile = old != null && offered != null && old.id().equals(offered.id()) && old.url().equals(offered.url());
         TooltipFrames before = frames;
         frames = offered == null ? TooltipFrames.NONE : new TooltipFrames(offered.frames(), offered.frameWidths(),
-                offered.menuFrames(), offered.centered());
+                offered.menuFrames(), offered.centered(), offered.indent());
         if (!frames.none() && packets == null) {
             packets = PacketItems.create(new Frames(), log);
         }
@@ -112,9 +113,9 @@ public final class ServerPack implements Listener {
         }
     }
 
-    /** Les cadres d'infobulle concernent tous les joueurs ; le décor seul, ceux qui ouvrent les menus. */
+    /** Les textures d'objets et les cadres d'infobulle concernent tous les joueurs ; le décor seul, ceux qui ouvrent les menus. */
     private void offer(Player p) {
-        if (offered == null || offered.frames().isEmpty() && !p.hasPermission(Perms.ANIMATEUR)) return;
+        if (offered == null || !offered.forEveryone() && !p.hasPermission(Perms.ANIMATEUR)) return;
         if (!asked.add(p.getUniqueId())) return;
         p.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
                 .packs(ResourcePackInfo.resourcePackInfo(offered.id(), offered.url(), offered.sha1()))
@@ -169,14 +170,14 @@ public final class ServerPack implements Listener {
     /** L'événement précède l'envoi de l'enclume et de son contenu : les noms y arrivent donc déjà tels quels. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent e) {
-        if (frames.centered() && anvil(e.getView().getType()) && e.getPlayer() instanceof Player p && framed(p)) packets.plainNames(p, true);
+        if (frames.movesNames() && anvil(e.getView().getType()) && e.getPlayer() instanceof Player p && framed(p)) packets.plainNames(p, true);
     }
 
     @EventHandler
     public void onClose(InventoryCloseEvent e) {
         if (!anvil(e.getView().getType()) || !(e.getPlayer() instanceof Player p) || !framed(p)) return;
         packets.plainNames(p, false);
-        // Au tick suivant, l'enclume fermée : l'inventaire retrouve ses noms centrés.
+        // Au tick suivant, l'enclume fermée : les noms de l'inventaire retrouvent leur place.
         if (plugin.isEnabled() && e.getReason() != InventoryCloseEvent.Reason.DISCONNECT) {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (p.isOnline()) p.updateInventory();

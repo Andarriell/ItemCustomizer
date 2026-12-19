@@ -1,0 +1,644 @@
+# mot français (sans accent, au singulier) : mots des identifiants de Minecraft, au choix
+abeille: bee
+abime: deepslate
+abri: shelter
+abricot: orange
+acacia: acacia
+acajou: jungle
+acier: iron
+agneau: mutton
+aile: elytra
+alambic: brewing
+alchimiste: brewer
+alcool: potion bottle
+algue: kelp
+alliage: netherite
+amas: cluster clump
+ambulant: wandering
+ame: soul
+amethyste: amethyst
+ami: friend
+ampoule: bulb
+ancre: anchor
+andesite: andesite
+ane: donkey
+antique: ancient
+apparition: spawn
+aquatique: sea seagrass
+araignee: spider cobweb
+arbalete: crossbow
+arbre: sapling log
+arc: bow
+archerie: fletching
+ardoise: deepslate
+argent: iron silverfish
+argile: clay
+arme: sword axe bow crossbow trident mace spear
+armure: armor helmet chestplate leggings boots
+arpenteur: strider
+artifice: firework
+aube: clock
+azalee: azalea
+baguette: stick rod
+baie: berries
+balai: brush
+balise: beacon
+bambou: bamboo
+banniere: banner
+barbare: brute
+barque: boat
+barre: rod bars
+barreau: bars
+barriere: fence barrier
+basalte: basalt
+bateau: boat
+baton: stick rod
+batte: stick
+bebe: spawn
+beton: concrete
+betterave: beetroot
+bibliotheque: bookshelf
+biere: bottle potion
+bijou: diamond emerald amethyst gold
+biscornu: warped
+biscuit: cookie
+blanc: white polar
+ble: wheat
+bleu: blue
+bleuet: cornflower
+bloc: block jigsaw
+boeuf: beef
+bois: wood log wooden planks charcoal
+boite: box
+bol: bowl
+bordure: bordure
+botte: boots hay
+bottine: boots
+bouclier: shield
+boue: mud muddy
+boueuse: muddy
+boueux: muddy
+bougie: candle
+boule: ball snowball
+bouleau: birch
+bourse: bundle
+boussole: compass
+bouteille: bottle
+bouton: button
+brique: brick bricks
+briquet: flint
+brise: heartbreak
+brosse: brush
+brun: brown
+brut: raw
+buche: log
+buisson: bush
+bulle: bubble
+cacao: cocoa
+cadre: frame
+calibre: calibrated
+canne: rod cane
+cannele: indented
+canon: gunpowder
+capteur: sensor detector
+carapace: shell turtle
+carmin: crimson
+carotte: carrot
+carreau: crossbow arrow
+carrele: tiles tile
+carte: map
+cartographie: cartography
+casque: helmet
+casquette: helmet
+catalyseur: catalyst
+cerisier: cherry
+cerveau: brain
+chaine: chain
+chair: flesh
+champ: field
+champignon: mushroom fungus
+champilampe: shroomlight
+chandelle: candle
+chapeau: helmet
+charbon: coal charcoal
+charge: charge
+chariot: minecart
+chat: cat
+chaudron: cauldron
+chaussure: boots
+chauve: bat
+chemin: path
+chene: oak
+cheval: horse
+chevre: goat
+cible: target
+ciment: concrete
+cinabre: cinnabar
+cire: waxed
+cisaille: shears
+ciseau: shears
+citrouille: pumpkin jack
+clair: light lime pale
+cle: key
+cloche: bell
+clou: nugget
+cochon: pig porkchop
+coeur: heart creaking heartbreak
+coffre: chest vault
+collant: sticky
+combustible: coal charcoal
+commande: command
+compacte: packed
+comparateur: comparator
+compas: compass
+composteur: composter
+concasse: cobbled cobblestone
+concentre: potent
+connaissance: knowledge
+coquelicot: poppy
+coquillage: shell
+coquille: shell egg
+corail: coral
+corde: lead string
+corne: horn
+cornichon: pickle
+cotelette: porkchop
+cotte: chainmail chestplate
+couleur: dye
+coupe: bowl
+couronne: helmet golden
+court: short
+couteau: sword
+craie: calcite
+crane: skull
+craquele: cracked
+creature: spawner
+creme: cream
+creuset: cauldron
+creux: bundle
+cristal: crystal crystals shard bud cluster
+cristaux: crystal crystals
+crochet: hook
+cru: raw beef chicken porkchop mutton rabbit cod salmon mud packed
+cube: cube
+cuir: leather
+cuirasse: chestplate
+cuisse: rabbit
+cuit: cooked baked terracotta brick bricks
+cuivre: copper
+culotte: leggings
+dague: sword
+dalle: slab
+dauphin: dolphin
+debogage: debug
+declencheur: activator
+decore: decorated
+dent: shard
+denude: stripped
+desseche: dried parched
+detecteur: detector daylight
+diamant: diamond
+disque: disc
+distributeur: dispenser
+dore: golden gilded
+dragon: dragon
+drapeau: banner
+dromadaire: camel
+druse: budding
+eau: water
+ebreche: chipped
+ecaille: scute
+echafaudage: scaffolding
+echelle: ladder
+eclat: shard
+eclate: popped
+ecorce: stripped log wood
+ecorche: stripped
+ecrit: written
+ecriteau: sign
+effet: tipped
+elixir: potion
+elytre: elytra
+emaille: glazed
+embourbe: bogged
+emeraude: emerald
+empoisonne: poisonous
+encens: candle
+enchante: enchanted enchanting
+enchantement: enchanting enchanted
+enclume: anvil
+encre: ink
+endommage: damaged
+entonnoir: hopper
+epee: sword
+epi: wheat sheaf
+epine: cactus
+epis: sheaf
+eponge: sponge
+epreuve: trial
+erode: weathered
+escalier: stairs
+etabli: crafting
+etagere: shelf bookshelf
+etiquette: tag
+etoile: star
+evocateur: evoker
+experience: experience
+explorateur: explorer
+expose: exposed
+fabricateur: crafter
+fer: iron
+ferme: closed
+feu: fire campfire soul firework burn
+feuille: leaves leaf
+feve: beans
+ficelle: string
+figure: arms
+fil: string
+filet: cobweb
+fiole: bottle
+flacon: bottle
+fleche: arrow
+fleur: flower flowering blossom torchflower wildflowers
+fleuri: flowering
+foin: hay
+foliogoutte: dripleaf
+fonte: iron
+forge: smithing
+fort: vault
+fougere: fern
+four: furnace
+fourche: trident
+fourneau: furnace
+fourrure: hide
+fragment: fragment scrap
+fruit: fruit
+fumoir: smoker
+funeste: ominous
+fusee: rocket
+fut: barrel
+galet: cobblestone
+gardien: guardian
+gateau: cake
+gateaux: cake cookie
+gemme: diamond emerald amethyst
+generateur: spawner
+germe: sprouts
+givre: ice
+glace: ice
+globe: pufferfish
+gobelet: bowl
+gorgone: sculk coral fan
+gousse: pod
+graine: seeds
+grand: big large tall elder
+granite: granite
+gravier: gravel
+grelampe: froglight
+grenouille: frog frogspawn
+gres: sandstone
+grille: grate
+grinceur: creaking
+gris: gray
+gros: big large
+gueule: skull
+hache: axe scrape
+hallebarde: spear
+harnais: harness
+harpon: trident
+haut: tall blast
+herbe: grass seagrass
+horloge: clock
+houe: hoe
+houstonie: azure
+huile: honey
+hurleur: shrieker
+hyphe: hyphae
+immortalite: undying
+incassable: netherite
+infeste: infested
+invisible: barrier
+jambe: leggings
+jambiere: leggings
+jardin: hoe
+jaune: yellow
+jetable: splash
+joueur: player
+joyau: emerald diamond prize
+joyeux: happy
+laboure: farmland
+laine: wool
+laisse: lead
+lait: milk
+lame: sword blade
+lampe: lamp
+lance: spear
+lanterne: lantern
+lapin: rabbit
+larme: tear
+lave: lava
+lazuli: lapis
+legere: light
+legume: carrot potato beetroot
+legumes: carrot potato beetroot
+lettre: paper
+levier: lever
+liane: vine vines
+lilas: lilac
+lingot: ingot
+lisse: smooth
+lit: bed
+livre: book
+longue: spyglass
+loup: wolf howl
+lourd: heavy
+luciole: firefly
+luisant: glow
+lumiere: light
+lumineux: glow glowstone
+lune: clock
+lunette: spyglass
+maconne: masoned
+magnetite: lodestone
+maille: chainmail
+marchand: trader
+marguerite: daisy
+marron: brown
+marteau: mace
+masque: skull head
+masse: mace
+medaille: nugget
+mer: sea
+metier: loom
+meule: grindstone
+miel: honey honeycomb
+minerai: ore
+mineur: miner
+modele: template
+momifie: husk
+monstre: spawner
+montre: clock
+morceau: shard fragment
+mort: dead
+morue: cod
+mosaique: mosaic
+motif: pattern
+motorise: furnace
+motte: ball
+mouille: wet
+mousse: moss
+moussu: mossy
+mouton: mutton sheep
+moyen: medium
+muguet: lily
+muret: wall
+musical: note
+musique: music
+nacre: pearlescent nautilus
+nautile: nautilus
+navet: beetroot
+neige: snow snowball
+nenuphar: lily
+nether: nether quartz
+nid: nest
+noir: black blackstone dark
+noix: cocoa
+note: note
+nourriture: bread apple beef chicken carrot
+noyau: core
+noye: drowned
+observateur: observer
+obsidienne: obsidian
+ocre: ochre
+oeil: eye
+oeilchidee: eyeblossom
+oeuf: egg frogspawn
+offrande: totem
+oignon: beetroot
+oiseau: parrot
+ombrelle: elytra
+or: gold golden
+orange: orange
+orchidee: orchid
+os: bone
+ossement: bone
+ours: bear
+outil: pickaxe shovel axe hoe
+ouvert: open
+oxyde: oxidized
+paille: hay
+pain: bread
+paletuvier: mangrove
+pancarte: sign
+panier: bundle chest
+panneau: sign
+pantalon: leggings
+papier: paper
+parapluie: elytra
+paratonnerre: lightning
+parchemin: paper map
+pasteque: melon
+patate: potato
+pate: foot
+patte: foot
+pavot: poppy
+peau: hide leather
+peche: fishing
+pecheur: angler
+peinture: painting
+pelle: shovel
+pepite: nugget
+perche: rod
+perle: pearl
+perroquet: parrot
+persistant: lingering
+petale: petals
+petit: small
+petrifie: petrified
+piege: trapped tripwire
+pierre: stone cobblestone blackstone sandstone cobbled glowstone stonecutter
+pieu: spear
+pilier: pillar
+pillard: pillager
+pinceau: brush
+pioche: pickaxe
+pique: spear
+pissenlit: dandelion
+piston: piston
+pivoine: peony
+planche: planks
+plante: plant
+planturne: pitcher
+plaque: plate
+plastron: chestplate
+plat: bowl stew
+pleureur: crying weeping mourner
+pleureuse: crying weeping
+pleureux: crying weeping
+plume: feather writable
+poche: sac
+poignard: sword
+pointe: spike
+pointu: pointed
+poison: poisonous
+poisson: fish cod salmon pufferfish silverfish
+poli: polished
+pomme: apple potato
+pommeau: sword
+pondere: weighted
+porc: porkchop
+portail: portal
+porte: door stand
+portillon: gate
+pot: pot
+poterie: pottery
+potion: potion
+poudre: powder gunpowder dust redstone glowstone blaze meal
+poudreux: powder
+poule: chicken
+poulet: chicken
+poulpe: squid
+pousse: sapling
+pression: pressure
+prismarine: prismarine
+propulsion: powered
+pupitre: lectern
+putrefie: rotten
+puzzle: jigsaw
+quartz: quartz
+queue: rod
+racine: roots
+racineuse: rooted
+racineux: rooted
+radeau: raft
+rafaleur: guster
+ragout: stew
+rail: rail
+rame: boat
+rapiere: sword
+rateau: hoe
+ravageur: ravager
+rayon: honeycomb
+reapparition: respawn
+recuperation: recovery
+redstone: redstone repeater comparator
+relique: totem sherd
+renard: fox
+renforce: reinforced
+renifleur: sniffer snort
+repeteur: repeater
+repetition: repeating
+resine: resin
+richesse: plenty
+robe: chestplate
+roche: netherrack blackstone stone
+rocher: stone
+rose: pink rose
+rosier: rose
+roti: cooked
+roue: minecart
+rouge: red
+rubis: redstone
+ruche: beehive
+sable: sand
+sabre: sword
+sac: bundle
+sacoche: bundle
+sang: redstone
+sapin: spruce
+saumon: salmon
+sauvage: wildflowers
+sceau: bucket
+sceptre: rod stick
+scintillant: glistering glow
+sculpte: chiseled carved
+seau: bucket
+sec: dry dried dead
+seche: dried dry
+selle: saddle
+serrure: tripwire
+seve: resin
+silex: flint
+sombre: dark
+sorciere: witch
+souffle: breath
+soufre: sulfur
+soulier: boots
+soupe: soup stew
+souris: bat
+spectral: spectral
+speleotheme: dripstone
+sporifere: spore
+squelette: skeleton
+statue: statue
+steak: beef
+sterile: coarse
+stockage: block chest
+sucre: sugar sweet
+suspect: suspicious
+suspendu: hanging
+table: table
+tableau: painting
+taille: cut bricks stone stonecutter brick
+tailleur: stonecutter
+tapis: carpet
+tarte: pie
+tas: litter
+tasse: bowl
+tatou: armadillo
+teint: stained dye
+teinte: tinted
+teinture: dye
+terre: dirt terracotta farmland potato mud soil
+tesson: sherd
+tetard: tadpole
+tete: head skull
+tige: stem
+tisser: loom
+toile: cobweb
+tonneau: barrel
+torche: torch torchflower
+tortue: turtle
+tortueux: twisting
+totem: totem
+tourbillon: flow
+tournesol: sunflower
+tranche: slice
+trappe: trapdoor
+trefle: grass
+tresor: chest
+triton: axolotl
+trompette: horn
+tronc: log stem
+tube: tube
+tubulaire: tube
+tuf: tuff
+tuile: tiles
+tulipe: tulip
+tunique: chestplate
+urne: pot decorated
+vache: cow beef
+vagabond: stray
+vase: pot
+veine: vein
+venimeux: cave poisonous
+vent: wind
+ver: string
+verdoyant: verdant
+verre: glass
+verrou: tripwire
+verrue: wart
+vert: green lime
+viande: beef porkchop mutton chicken rabbit
+vide: void glass bucket
+vierge: map
+villageois: villager
+vin: potion bottle
+vindicateur: vindicator
+violet: purple
+vitrail: stained
+vitre: pane
+voile: elytra
+vue: spyglass
+wagonnet: minecart
+zombie: zombie

@@ -14,6 +14,7 @@ import fr.andariell.itemcustomizer.brewing.RecipeDraft;
 import fr.andariell.itemcustomizer.edit.Values;
 import fr.andariell.itemcustomizer.text.Msg;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -137,14 +138,15 @@ final class RecipeMenu extends RecipeEditMenu {
                 shown("<gray>Actuel : ", value(BrewRecipe.NAME)),
                 Msg.item(gradeNote()),
                 Component.empty(),
-                Msg.item("<yellow>Clic gauche <gray>: écrire le nom (chat)"),
+                Msg.item("<yellow>Clic gauche <gray>: écrire le nom"),
                 Msg.item("<yellow>Clic droit <gray>: style (couleur, dégradé, gras...)"))), c -> {
             if (c.isRightClick()) {
                 style("Style du nom", true, () -> value(BrewRecipe.NAME), t -> set(BrewRecipe.NAME, t));
             } else if (c.isLeftClick()) {
-                ask("<yellow>Écris le nom de la boisson. " + TextMenu.COLORS_HELP, value(BrewRecipe.NAME), raw -> {
+                ask(Question.colored("Nom de la boisson", "Nom", value(BrewRecipe.NAME), NamedTextColor.WHITE), raw -> {
                     String text = text(raw);
                     if (text != null) set(BrewRecipe.NAME, text);
+                    return text != null;
                 });
             }
         });
@@ -279,17 +281,18 @@ final class RecipeMenu extends RecipeEditMenu {
             lore.add(Msg.item("<gold>ligne vide dans le chat."));
         }
         lore.addAll(List.of(Component.empty(),
-                Msg.item("<yellow>Clic gauche <gray>: écrire (chat)"),
+                Msg.item("<yellow>Clic gauche <gray>: écrire"),
                 Msg.item("<yellow>Maj + clic <gray>: retirer")));
         button(slot, Icons.of(icon, Msg.item("<white><bold>" + label), lore), c -> {
             if (c.isShiftClick()) {
                 if (recipe.has(path)) set(path, "");
                 refresh();
             } else if (c.isLeftClick()) {
-                ask("<yellow>Écris le texte montré à celui qui boit. <gray><white>\\<player_name></white> est remplacé "
-                        + "par son pseudo. " + TextMenu.COLORS_HELP, value(path), raw -> {
+                ask(Question.colored(label, "Texte montré à celui qui boit", value(path), NamedTextColor.WHITE,
+                        "<white><aqua>\\<player_name></aqua> est remplacé par son pseudo."), raw -> {
                     String text = text(raw);
                     if (text != null) set(path, text);
+                    return text != null;
                 });
             }
         });

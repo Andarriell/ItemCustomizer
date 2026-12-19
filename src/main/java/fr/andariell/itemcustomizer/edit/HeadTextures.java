@@ -21,7 +21,7 @@ public final class HeadTextures {
     private static final Pattern RAW_HASH = Pattern.compile(HASH);
     private static final Pattern URL = Pattern.compile("https?://textures\\.minecraft\\.net/texture/(" + HASH + ")");
     /** Valeur base64 : au-delà de cette taille, ce n'est pas une texture de tête. */
-    private static final int MAX_INPUT = 4096;
+    public static final int MAX_INPUT = 4096;
 
     private HeadTextures() {
     }

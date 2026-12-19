@@ -35,7 +35,7 @@ public final class MenuListener implements Listener {
         int slot = e.getRawSlot();
         ClickType click = e.getClick();
         // Un double-clic arrive en plus des deux clics simples : sans ce filtre, l'action serait faite deux fois
-        // (deux questions dans le chat, par exemple).
+        // (deux fois la même ligne ajoutée, par exemple).
         if (slot < 0 || click == ClickType.DOUBLE_CLICK) return;
         if (slot < e.getView().getTopInventory().getSize()) {
             later(player, menu, () -> menu.onClick(slot, click));

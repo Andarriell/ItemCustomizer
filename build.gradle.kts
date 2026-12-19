@@ -2,7 +2,7 @@
 plugins { java }
 
 group = "fr.andariell"
-version = "0.34.0"
+version = "0.37.0"
 
 repositories {
     mavenCentral()

@@ -8,6 +8,7 @@ Les items d'autres plugins se personnalisent aussi, et les boissons de
 
 - **Éditeur en menus** : nom et description en couleur (MiniMessage ou `&c`), rareté, apparence, têtes, potions,
   enchantements, attributs.
+- **Recherche** : l'item de base se trouve par son nom français ou anglais, son ID ou un groupe du jeu.
 - **Pouvoirs** : actions au clic (messages, effets, commandes...), effets passifs, protections, recharge et nombre
   d'utilisations.
 - **Bibliothèque** : items enregistrés, à prendre ou à donner ; `{joueur}`, `{date}`, `{numero}` et `{max}` sont remplacés
@@ -80,17 +81,60 @@ l'équipe volé ne peut pas s'en servir pour devenir opérateur.
 | `/icustom prendre <id> [quantité]` | prendre un item | animateur |
 | `/icustom donner <joueur\|@a> <id> [quantité]` | donner un item, aussi depuis la console | animateur (pour `@a`, aussi `minecraft.command.selector`) |
 | `/icustom info` | authenticité et protections de l'item en main | animateur |
-| `/icustom creer`, `/icustom nom`, `/icustom lore` | créer un item, changer son nom ou sa description | staff |
+| `/icustom creer [item]` | créer un item ; avec un ID (`minecraft:mace`), l'éditeur s'ouvre directement dessus | staff |
+| `/icustom nom`, `/icustom lore` | changer son nom ou sa description | staff |
 | `/icustom sauver <id> [remplacer]` | enregistrer l'item en main | staff |
 | `/icustom edition <id> <nombre\|illimitee>` | édition limitée | staff |
 | `/icustom supprimer <id>` | retirer de la bibliothèque | admin |
 | `/icustom reload` | recharger les fichiers | admin |
 | `/icustom aide` | les commandes auxquelles on a droit | animateur |
 
+### Trouver un item de base
+
+Dans « Créer un objet », la boussole ouvre une fenêtre de recherche. `/icustom creer` suivi du même texte fait pareil.
+
+| Écrire | Trouve |
+|---|---|
+| `minecraft:mace` | cet item, seul |
+| `épée en diamant`, `diamond sword` | les items qui ont tous ces mots, en français ou en anglais |
+| `#swords` | les items d'un groupe (tag) du jeu ou d'un datapack |
+
+La recherche va dans tout Minecraft et montre d'abord les items de `creation.yml`. Les noms français viennent d'un dictionnaire livré avec
+le plugin, car le serveur ne connaît que les identifiants. S'il manque un mot, l'ajouter dans `recherche.yml`, puis
+`/icustom reload` :
+
+```yaml
+mots:
+  gourdin: "mace"
+```
+
+### Écrire un nom, une description
+
+Tout ce qui s'écrit passe par une fenêtre. « Terminé » enregistre, « Annuler » ou Échap ne change rien. Un texte refusé n'est pas
+perdu : la fenêtre revient avec la raison.
+
+Dans « Nom et description » :
+
+| Geste | Effet |
+|---|---|
+| « Tout écrire » | toute la description dans une seule fenêtre, une ligne par ligne |
+| Clic gauche sur une ligne | l'écrire seule, avec des boutons pour passer à la précédente ou à la suivante |
+| Clic droit sur une ligne | ses effets : couleur, dégradé, gras, italique... pour elle ou pour toutes les lignes |
+| Maj + clic droit | insérer une ligne au-dessus |
+| Maj + clic gauche | la supprimer |
+
+- Le champ ne montre que les mots : en corriger un garde les effets. Le bouton « Effets » ouvre le menu qui les règle. Un texte dont les
+  effets changent en route (`<red>Danger <gold>et or`) est montré avec ses balises.
+- Une balise (`<red>`, `<gradient:red:gold>`) ou un code (`&c`) écrits à la main marchent aussi, et remplacent les effets d'avant.
+- Dans « Tout écrire », chaque ligne commence par son numéro (`3│ `), qui n'est jamais enregistré. Il dit quels effets elle garde : en
+  déplaçant une ligne, prendre son numéro avec elle. Une ligne ajoutée n'en a pas besoin. Les lignes de la rareté n'y sont pas, elles
+  restent à leur place.
+
 ## Pack de ressources (facultatif)
 
 Avec un pack de ressources à soi, on peut changer :
 
+- la texture des objets de la bibliothèque, un par un ;
 - le fond des menus du plugin ;
 - le cadre d'infobulle de leurs boutons ;
 - le cadre d'infobulle de chaque palier de rareté ;
@@ -107,10 +151,12 @@ pack:
   menus: true
   couleur-titre: "#F3E2C0"
   effets: false
+  objets: false
   infobulles: [commun, rare, epique]
   largeurs: []
   infobulle-menus: []
   titre-centre: false
+  retrait: 8
 ```
 
 | Réglage | Rôle |
@@ -121,10 +167,12 @@ pack:
 | `menus` | `true` si le pack contient le [fond des menus](#fond-des-menus) |
 | `couleur-titre` | couleur des titres sur ce fond, entre guillemets : claire sur un fond sombre, foncée sur un fond clair |
 | `effets` | `true` si le pack contient les [icônes d'effets](#icônes-deffets) |
+| `objets` | `true` si le pack contient des [textures d'objets](#textures-dobjets) |
 | `infobulles` | paliers de `raretes.yml` qui ont leur [cadre](#cadres-des-paliers) |
 | `largeurs` | [largeurs dessinées](#cadre-avec-un-ornement-au-milieu) pour ces cadres ; vide : un seul cadre, étiré |
 | `infobulle-menus` | largeurs dessinées du [cadre des boutons](#cadre-des-boutons-de-menu) ; vide : infobulle ordinaire |
 | `titre-centre` | `true` si le pack contient la police du [nom au milieu](#nom-au-milieu) ; demande des largeurs |
+| `retrait` | sans `titre-centre`, pixels laissés [devant chaque ligne](#texte-écarté-des-coins) ; demande des largeurs |
 
 Puis `/icustom reload`.
 
@@ -135,8 +183,8 @@ défaire si le pack est retiré.
 L'infobulle reste ordinaire, même avec le pack, dans les offres des marchands, sur un item montré dans le chat, et pour un item vu à
 l'intérieur d'un sac.
 
-Le pack est proposé à tous les joueurs dès qu'un palier a son cadre d'infobulle. Sinon, il ne sert qu'aux menus et n'est proposé qu'à
-ceux qui ont `itemcustomizer.animateur` ou plus.
+Le pack est proposé à tous les joueurs dès que `objets` vaut `true` ou qu'un palier a son cadre d'infobulle. Sinon, il ne sert qu'aux
+menus et n'est proposé qu'à ceux qui ont `itemcustomizer.animateur` ou plus.
 
 ### Faire son pack
 
@@ -284,6 +332,15 @@ Beaucoup de boutons ont peu de texte : prévoir de petites largeurs.
 Un objet montré pour lui-même (celui qu'on édite, ceux de la bibliothèque et des autres plugins) garde l'infobulle que verront les
 joueurs, et chaque palier du menu « Rareté » montre son propre cadre.
 
+### Texte écarté des coins
+
+Réglage : `retrait: 8`, avec des largeurs. Le texte commence là où le jeu l'écrit, à 12 pixels du bord de l'image : des coins plus gros
+passent dessous. Ce réglage avance le nom et chaque ligne de la description, de 0 à 40 pixels, pour les objets et pour les boutons de menu.
+Il ne sert à rien avec `titre-centre: true`.
+
+Les lignes que le jeu ajoute lui-même (enchantements, attributs, « Incassable », auteur d'un livre...) gardent leur place. La plupart se
+masquent dans le menu « Apparence » de l'item.
+
 ### Nom au milieu
 
 Réglage : `titre-centre: true`, avec des largeurs. Le nom et les lignes du palier sont mis au milieu, le nom 3 pixels plus bas, et une ligne
@@ -305,12 +362,63 @@ Réglage : `effets: true`. La fiole des menus est remplacée par le modèle d'it
 reprendre les images du jeu sans les copier, en ajoutant leur dossier `mob_effect` aux images d'items
 (`assets/minecraft/atlases/items.json`, source de type `minecraft:directory`).
 
+### Textures d'objets
+
+Réglage : `objets: true`. Le pack reconnaît un objet à son identifiant de bibliothèque, celui de `/icustom donner`. Exemple avec une épée en
+diamant enregistrée sous `epee_feu` ; trois fichiers à créer.
+
+1. L'image, carrée, de 16, 32, 64 ou 128 pixels de côté, sur fond transparent :
+   `assets/itemcustomizer/textures/item/objet/epee_feu.png`.
+
+2. Le modèle, `assets/itemcustomizer/models/item/objet/epee_feu.json`. Le `parent` décide de la façon de le tenir : `minecraft:item/handheld`
+   pour une arme ou un outil, `minecraft:item/handheld_mace` pour une masse, `minecraft:item/generated` pour le reste.
+
+```json
+{"parent": "minecraft:item/handheld", "textures": {"layer0": "itemcustomizer:item/objet/epee_feu"}}
+```
+
+3. Le choix, dans le fichier de l'objet de départ : ici `assets/minecraft/items/diamond_sword.json`. `on_true` est le modèle d'`epee_feu`,
+   `on_false` celui de toutes les autres épées en diamant.
+
+```json
+{"model": {
+  "type": "minecraft:condition",
+  "property": "minecraft:component",
+  "predicate": "minecraft:custom_data",
+  "value": {"PublicBukkitValues": {"itemcustomizer:id": "epee_feu"}},
+  "on_true": {"type": "minecraft:model", "model": "itemcustomizer:item/objet/epee_feu"},
+  "on_false": {"type": "minecraft:model", "model": "minecraft:item/diamond_sword"}
+}}
+```
+
+- Dans `on_false`, recopier ce que contient `model` dans le même fichier du jeu (`assets/minecraft/items/` du jar). Pour certains objets,
+  comme l'arc, le trident ou la boussole, c'est bien plus qu'une ligne.
+- Deux objets partis du même item : mettre une seconde condition dans le `on_false` de la première.
+- Si l'item a un autre modèle choisi dans « Apparence », c'est le fichier de ce modèle qu'il faut compléter.
+
+Pour une image différente dans l'inventaire et dans la main, faire deux modèles et remplacer `on_true` par :
+
+```json
+{
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [{"when": ["gui", "fixed", "on_shelf"],
+             "model": {"type": "minecraft:model", "model": "itemcustomizer:item/objet/epee_feu-inventaire"}}],
+  "fallback": {"type": "minecraft:model", "model": "itemcustomizer:item/objet/epee_feu"}
+}
+```
+
+Sont reconnus les exemplaires sortis de la bibliothèque, et ceux que l'on a sur soi au moment d'enregistrer l'objet. Un exemplaire pris avant,
+et rangé ailleurs, garde l'apparence de Minecraft : le reprendre dans la bibliothèque. Changer l'image ensuite suffit, les objets déjà donnés
+suivent le pack.
+
 ## Fichiers (`plugins/ItemCustomizer/`)
 
 | Fichier | Contenu |
 |---|---|
 | `config.yml` | réglages et commandes permises aux items, commentés dans le fichier |
-| `creation.yml` | items proposés par « Créer un objet » |
+| `creation.yml` | items proposés par « Créer un objet », montrés en premier par la recherche |
+| `recherche.yml` | mots ajoutés à la recherche |
 | `raretes.yml` | paliers de rareté |
 | `bibliotheque.yml` | items enregistrés |
 | `cle-actions.key` | **clé secrète** qui signe les pouvoirs et les certificats |

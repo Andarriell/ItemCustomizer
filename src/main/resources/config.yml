@@ -32,11 +32,6 @@ commandes-permises:
 #    certificats ne sont plus reconnus.
 #  - Pour utiliser les mêmes items sur plusieurs serveurs, copiez ce même fichier sur chacun.
 
-saisie:
-  # Secondes laissées pour écrire un texte dans le chat (10 à 600). Passé ce délai, le joueur est prévenu et ses
-  # messages partent de nouveau dans le chat normalement.
-  delai: 60
-
 # Items donnés depuis la bibliothèque (/icustom donner, /icustom prendre, menu) : dans leur nom et leur description,
 # {joueur}, {date}, {numero} et {max} sont remplacés au moment du don (« Remportée par {joueur} le {date} »).
 dons:
@@ -61,13 +56,15 @@ pack:
   sha1: ""
   # true : qui refuse le pack ne peut pas entrer. false : il entre, sans ces textures.
   obligatoire: false
-  # true si le pack contient le décor des menus. Sans cadre de palier, le pack n'est proposé qu'à ceux qui ouvrent ces menus
-  # (itemcustomizer.animateur ou plus).
+  # true si le pack contient le décor des menus. Sans textures d'objets ni cadre de palier, le pack n'est proposé qu'à ceux qui
+  # ouvrent ces menus (itemcustomizer.animateur ou plus).
   menus: false
   # Couleur des titres sur ce décor, entre guillemets : claire sur un bandeau sombre, foncée sur un bandeau clair.
   couleur-titre: "#F3E2C0"
   # true si le pack contient une icône par effet de potion : elle remplace la fiole dans les menus.
   effets: false
+  # true si le pack contient des textures pour des items de la bibliothèque (voir le README) : il est proposé à tous les joueurs.
+  objets: false
   # Paliers de raretes.yml dont le pack contient le cadre d'infobulle. Ex. : [commun, rare, epique]
   infobulles: []
   # Largeurs dessinées pour ces cadres. Vide : un seul cadre par palier, étiré. À remplir si le cadre a un ornement au milieu.
@@ -78,3 +75,6 @@ pack:
   # true si le pack contient aussi la police « itemcustomizer:nom » : le nom et le palier sont mis au milieu du cadre, le nom un peu
   # plus bas, avec une ligne vide dessous. Demande des largeurs.
   titre-centre: false
+  # Quand titre-centre est sur false : pixels laissés devant chaque ligne, pour que le texte ne passe pas sur les coins du cadre (0 à 40).
+  # Demande des largeurs.
+  retrait: 8

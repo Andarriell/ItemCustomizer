@@ -17,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Base des menus qui règlent la recette en cours d'un joueur. Rien n'est écrit dans recipes.yml avant « Enregistrer » ;
@@ -114,8 +115,8 @@ abstract class RecipeEditMenu extends ButtonMenu {
             }
 
             @Override
-            public boolean apply(TextStyle style) {
-                set.accept(style.apply(plain()));
+            public boolean apply(UnaryOperator<TextStyle> change) {
+                set.accept(change.apply(style().style()).apply(plain()));
                 return true;
             }
 

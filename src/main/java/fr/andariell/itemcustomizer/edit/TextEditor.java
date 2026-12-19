@@ -1,8 +1,10 @@
 package fr.andariell.itemcustomizer.edit;
 
 import fr.andariell.itemcustomizer.Settings;
+import fr.andariell.itemcustomizer.text.HiddenStyle;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
+import fr.andariell.itemcustomizer.text.NumberedText;
 import fr.andariell.itemcustomizer.text.TextSource;
 import fr.andariell.itemcustomizer.text.TextStyle;
 import net.kyori.adventure.text.Component;
@@ -19,10 +21,12 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 
 /**
  * Modifications du nom et de la description, communes à la commande et au menu. La permission et les plafonds sont
- * vérifiés ici, au moment d'appliquer : la permission a pu être retirée pendant que le joueur écrivait dans le chat.
+ * vérifiés ici, au moment d'appliquer : la permission a pu être retirée pendant que le joueur écrivait.
  * Chaque méthode envoie elle-même le message d'erreur et renvoie false si rien n'a été modifié.
  */
 public final class TextEditor {
@@ -39,6 +43,11 @@ public final class TextEditor {
 
         State withLore(List<Component> lore, List<String> src) {
             return new State(name, nameSrc, lore, src);
+        }
+
+        static State of(ItemMeta meta) {
+            List<Component> lore = ItemText.lore(meta);
+            return new State(ItemText.name(meta), TextSource.name(meta), lore, TextSource.lore(meta, lore.size()));
         }
 
         int weight() {
@@ -74,7 +83,145 @@ public final class TextEditor {
         return TextSource.editable(TextSource.lore(meta, lore.size()).get(index), lore.get(index));
     }
 
+    /** Nom à montrer dans le champ d'une fenêtre : sans ses balises si ses effets peuvent être gardés à part. */
+    public static String shownName(ItemStack item) {
+        ItemMeta meta = item.getItemMeta();
+        return HiddenStyle.shown(TextSource.name(meta), ItemText.name(meta));
+    }
+
+    /** Comme {@link #shownName}, pour une ligne de description qui existe. */
+    public static String shownLine(ItemStack item, int index) {
+        State s = State.of(item.getItemMeta());
+        return HiddenStyle.shown(s.loreSrc().get(index), s.lore().get(index));
+    }
+
+    /** Toute la description, numérotée ({@link NumberedText}), sans les lignes de rareté qui l'encadrent. */
+    public static String shownLore(ItemStack item) {
+        State s = State.of(item.getItemMeta());
+        Rarities.Layout body = body(item);
+        List<String> lines = new ArrayList<>();
+        for (int i = body.start(); i < body.end(); i++) lines.add(HiddenStyle.shown(s.loreSrc().get(i), s.lore().get(i)));
+        return NumberedText.write(lines, body.start() + 1);
+    }
+
+    /** Place de la description propre à l'item, entre l'en-tête et le pied de son palier de rareté. */
+    public static Rarities.Layout body(ItemStack item) {
+        ItemMeta meta = item.getItemMeta();
+        return layout(meta, ItemText.lore(meta));
+    }
+
+    /** Rangs des lignes propres à l'item qu'on peut mettre en forme : ni vides, ni ajoutées par la rareté. */
+    public static List<Integer> ownLines(ItemStack item) {
+        ItemMeta meta = item.getItemMeta();
+        return ownLines(ItemText.lore(meta), rarityLines(meta));
+    }
+
+    private static List<Integer> ownLines(List<Component> lore, BitSet tier) {
+        return IntStream.range(0, lore.size()).filter(i -> !tier.get(i) && !ItemText.isBlank(lore.get(i))).boxed().toList();
+    }
+
+    /** Le nom tel qu'il serait avec {@code typed} écrit dans le champ. */
+    public static Component previewName(ItemStack item, String typed) {
+        ItemMeta meta = item.getItemMeta();
+        return ItemText.parse(HiddenStyle.typed(TextSource.name(meta), ItemText.name(meta), typed));
+    }
+
+    /** La ligne telle qu'elle serait avec {@code typed} écrit dans le champ. */
+    public static Component previewLine(ItemStack item, int index, String typed) {
+        State s = State.of(item.getItemMeta());
+        return ItemText.parse(HiddenStyle.typed(s.loreSrc().get(index), s.lore().get(index), typed));
+    }
+
+    /** La description entière telle qu'elle serait avec {@code typed}, lignes de rareté comprises. */
+    public static List<Component> previewLore(ItemStack item, String typed) {
+        ItemMeta meta = item.getItemMeta();
+        return rewrite(meta, State.of(meta), typed, new ArrayList<>()).lore();
+    }
+
     // ------------------------------------------------------------------ opérations
+
+    /** Nom écrit dans la fenêtre : il garde ses effets, sauf si une balise y est écrite. */
+    public boolean writeName(EditTarget target, String typed) {
+        return change(target, s -> {
+            if (typed.equals(HiddenStyle.shown(s.nameSrc(), s.name()))) return s;
+            String raw = HiddenStyle.typed(s.nameSrc(), s.name(), typed);
+            return s.withName(ItemText.parse(raw), raw);
+        });
+    }
+
+    /** Ligne écrite dans la fenêtre : elle garde ses effets, sauf si une balise y est écrite. */
+    public boolean writeLine(EditTarget target, int index, String typed) {
+        return change(target, s -> {
+            if (index < 0 || index >= s.lore().size()) return missingLine(target.player(), index);
+            List<Component> lore = new ArrayList<>(s.lore());
+            List<String> src = new ArrayList<>(s.loreSrc());
+            rewriteLine(s, index, typed, line -> lore.set(index, line), raw -> src.set(index, raw));
+            return s.withLore(lore, src);
+        });
+    }
+
+    /**
+     * Toute la description d'un coup, écrite à partir de {@link #shownLore}. Les lignes de rareté ne bougent pas, et chaque
+     * ligne garde ses effets.
+     */
+    public boolean writeLore(EditTarget target, String typed) {
+        List<String> bottom = new ArrayList<>();
+        return change(target, (meta, s) -> {
+            bottom.clear();
+            Rarities.Layout body = layout(meta, s.lore());
+            State after = rewrite(meta, s, typed, bottom);
+            int lines = after.lore().size() - s.lore().size() + body.end() - body.start();
+            if (after.lore().subList(body.start(), body.start() + lines).stream().allMatch(ItemText::isBlank)) {
+                msg.send(target.player(), "<red>La description est vide. Pour la retirer, la case « Vider la description » "
+                        + "est dans le menu.");
+                return null;
+            }
+            return after;
+        }, meta -> {
+            if (!bottom.isEmpty()) tierLines(meta, Rarities.BOTTOM, bottom);
+        });
+    }
+
+    /** {@code bottom} reçoit le nouveau pied du palier s'il faut maintenant une ligne vide au-dessus. */
+    private static State rewrite(ItemMeta meta, State s, String typed, List<String> bottom) {
+        Rarities.Layout body = layout(meta, s.lore());
+        List<Component> lore = new ArrayList<>(s.lore().subList(0, body.start()));
+        List<String> src = new ArrayList<>(s.loreSrc().subList(0, body.start()));
+        for (NumberedText.Line line : NumberedText.read(typed, body.start() + 1, body.end() - body.start())) {
+            rewriteLine(s, line.from() < 0 ? -1 : body.start() + line.from(), line.text(), lore::add, src::add);
+        }
+        int end = lore.size();
+        lore.addAll(s.lore().subList(body.end(), s.lore().size()));
+        src.addAll(s.loreSrc().subList(body.end(), s.lore().size()));
+        if (body.start() == body.end() && end > body.start()) separateFooter(meta, end, lore, src, bottom);
+        return s.withLore(lore, src);
+    }
+
+    /** {@code index} : ligne d'avant dont ce texte vient, ou -1. Un texte qui n'a pas changé est repris tel quel. */
+    private static void rewriteLine(State s, int index, String typed, Consumer<Component> line, Consumer<String> source) {
+        Component old = index < 0 ? null : s.lore().get(index);
+        String oldSrc = index < 0 ? null : s.loreSrc().get(index);
+        if (old != null && typed.equals(HiddenStyle.shown(oldSrc, old))) {
+            line.accept(old);
+            source.accept(oldSrc);
+            return;
+        }
+        String raw = typed.isBlank() ? "" : HiddenStyle.typed(oldSrc, old, typed);
+        line.accept(lineText(raw));
+        source.accept(raw);
+    }
+
+    /**
+     * Première ligne d'une description vide : le pied du palier, s'il y en a un en {@code at}, était posé seul et doit
+     * maintenant en être séparé par une ligne vide. {@code bottom} reçoit alors le nouveau pied.
+     */
+    private static void separateFooter(ItemMeta meta, int at, List<Component> lore, List<String> src, List<String> bottom) {
+        List<String> foot = tierLines(meta, Rarities.BOTTOM);
+        if (foot.size() != 1 || at >= lore.size()) return;
+        lore.add(at, Component.empty());
+        src.add(at, "");
+        bottom.addAll(List.of("", foot.getFirst()));
+    }
 
     /** Texte vide ou null : l'item reprend son nom d'origine. */
     public boolean setName(EditTarget target, String raw) {
@@ -100,13 +247,7 @@ public final class TextEditor {
             List<String> src = new ArrayList<>(s.loreSrc());
             Rarities.Layout tier = layout(meta, s.lore());
             int at = index < 0 ? tier.end() : Math.clamp(index, tier.start(), tier.end());
-            List<String> foot = tierLines(meta, Rarities.BOTTOM);
-            if (tier.start() == tier.end() && at < lore.size() && foot.size() == 1) {
-                // Première ligne d'une description vide : le pied, posé seul, doit maintenant en être séparé.
-                lore.add(at, Component.empty());
-                src.add(at, "");
-                bottom.addAll(List.of("", foot.getFirst()));
-            }
+            if (tier.start() == tier.end()) separateFooter(meta, at, lore, src, bottom);
             lore.add(at, line);
             src.add(at, raw == null || raw.isBlank() ? "" : raw);
             return s.withLore(lore, src);
@@ -200,7 +341,10 @@ public final class TextEditor {
             text = lore.get(line);
             source = TextSource.lore(meta, lore.size()).get(line);
         }
-        if (text == null || ItemText.isBlank(text)) return null;
+        return text == null || ItemText.isBlank(text) ? null : styleOf(source, text);
+    }
+
+    private static Styled styleOf(String source, Component text) {
         TextStyle exact = TextStyle.read(source, ItemText.plain(text));
         return exact != null ? new Styled(exact, true) : new Styled(TextStyle.guess(text), false);
     }
@@ -242,16 +386,9 @@ public final class TextEditor {
                         : "<red>Cette ligne est vide (ou a disparu) : rien à mettre en forme.");
                 return null;
             }
-            String plain = ItemText.plain(text);
-            String src = prefix + Msg.escape(plain);
-            Component styled = ItemText.parse(src);
-            // Un « & » suivi d'une lettre de code (texte venu d'un autre plugin) serait relu comme une couleur : on
-            // vérifie que le texte visible n'a pas changé plutôt que d'abîmer le nom.
-            if (!ItemText.plain(styled).equals(plain)) {
-                msg.send(p, "<red>Ce texte contient un code « & » qui serait lu comme une couleur : réécris-le "
-                        + "d'abord (menu Nom et description).");
-                return null;
-            }
+            String src = prefix + Msg.escape(ItemText.plain(text));
+            Component styled = styled(p, text, src);
+            if (styled == null) return null;
             if (line < 0) return s.withName(styled, src);
             List<Component> lore = new ArrayList<>(s.lore());
             List<String> loreSrc = new ArrayList<>(s.loreSrc());
@@ -259,6 +396,39 @@ public final class TextEditor {
             loreSrc.set(line, src);
             return s.withLore(lore, loreSrc);
         }, extra);
+    }
+
+    /** {@code text} avec la mise en forme de {@code src}, ou null si ses mots changeraient (message envoyé). */
+    private Component styled(Player p, Component text, String src) {
+        Component styled = ItemText.parse(src);
+        // Un « & » suivi d'une lettre de code (texte venu d'un autre plugin) serait relu comme une couleur : on vérifie que
+        // le texte visible n'a pas changé plutôt que d'abîmer le nom.
+        if (ItemText.plain(styled).equals(ItemText.plain(text))) return styled;
+        msg.send(p, "<red>Ce texte contient un code « & » qui serait lu comme une couleur : réécris-le "
+                + "d'abord (menu Nom et description).");
+        return null;
+    }
+
+    /** Change la mise en forme de toutes les lignes propres à l'item ; chacune garde ce que {@code change} ne touche pas. */
+    public boolean setStyles(EditTarget target, UnaryOperator<TextStyle> change) {
+        return change(target, (meta, s) -> {
+            List<Component> lore = new ArrayList<>(s.lore());
+            List<String> src = new ArrayList<>(s.loreSrc());
+            List<Integer> own = ownLines(s.lore(), layout(meta, s.lore()).added());
+            if (own.isEmpty()) {
+                msg.send(target.player(), "<red>La description est vide : rien à mettre en forme.");
+                return null;
+            }
+            for (int i : own) {
+                Component text = s.lore().get(i);
+                String raw = change.apply(styleOf(src.get(i), text).style()).apply(ItemText.plain(text));
+                Component styled = styled(target.player(), text, raw);
+                if (styled == null) return null;
+                lore.set(i, styled);
+                src.set(i, raw);
+            }
+            return s.withLore(lore, src);
+        }, null);
     }
 
     /**
@@ -363,8 +533,7 @@ public final class TextEditor {
             return false;
         }
         ItemMeta meta = item.getItemMeta();
-        List<Component> lore = ItemText.lore(meta);
-        State before = new State(ItemText.name(meta), TextSource.name(meta), lore, TextSource.lore(meta, lore.size()));
+        State before = State.of(meta);
         State after = edit.apply(meta, before);
         if (after == null || !withinCaps(p, before, after)) return false;
 

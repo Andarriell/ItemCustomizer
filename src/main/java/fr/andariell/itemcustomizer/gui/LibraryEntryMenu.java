@@ -55,7 +55,6 @@ final class LibraryEntryMenu implements Menu {
     }
 
     void open() {
-        plugin.chat().cancel(player);
         ItemLibrary.Entry e = entry();
         if (e == null) {
             gone();

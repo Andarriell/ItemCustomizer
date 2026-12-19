@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Lecture des valeurs saisies dans le chat (nombres, identifiants, couleurs). Tout est borné ici : une valeur hors
+ * Lecture des valeurs écrites par le joueur (nombres, identifiants, couleurs). Tout est borné ici : une valeur hors
  * limites ou mal formée donne null, et le menu explique ce qui est attendu.
  */
 public final class Values {

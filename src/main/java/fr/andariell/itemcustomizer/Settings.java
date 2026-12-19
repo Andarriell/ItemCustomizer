@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * Réglages de config.yml, lus à un seul endroit et bornés : une valeur absurde est ramenée dans les limites avec un
  * avertissement en console, au lieu de casser le plugin ou d'autoriser des items démesurés.
  */
-public record Settings(String prefix, int weightMax, int inputSeconds,
+public record Settings(String prefix, int weightMax,
                        DateTimeFormatter dateFormat, Set<String> ignoredOrigins, AllowedCommands commands,
                        boolean brewing, Pack pack) {
 
@@ -37,14 +37,22 @@ public record Settings(String prefix, int weightMax, int inputSeconds,
      * @param frameWidths largeurs dessinées pour ces cadres, dans l'ordre ; vide : un cadre par palier
      * @param menuFrames  largeurs dessinées pour le cadre d'infobulle des boutons de menu ; vide : il n'en a pas
      * @param centered    contient la police qui met le nom au centre de ces cadres, un peu plus bas
+     * @param indent      sans centered, pixels laissés devant chaque ligne de ces infobulles
      * @param effects     contient une icône par effet de potion
+     * @param items       contient des textures d'objets, reconnus à leur identifiant de bibliothèque
      */
     public record Pack(URI url, String sha1, boolean required, boolean menus, TextColor titleColor, Set<String> frames,
-                       List<Integer> frameWidths, List<Integer> menuFrames, boolean centered, boolean effects) {
+                       List<Integer> frameWidths, List<Integer> menuFrames, boolean centered, int indent,
+                       boolean effects, boolean items) {
 
         /** Même fichier, même identifiant : le jeu ne le recharge pas s'il l'a déjà. */
         public UUID id() {
             return UUID.nameUUIDFromBytes(("itemcustomizer:pack:" + sha1).getBytes(StandardCharsets.UTF_8));
+        }
+
+        /** Contient-il ce que voient tous les joueurs (leurs objets), et pas seulement des menus du plugin ? */
+        public boolean forEveryone() {
+            return items || !frames.isEmpty();
         }
     }
 
@@ -65,7 +73,6 @@ public record Settings(String prefix, int weightMax, int inputSeconds,
         return new Settings(
                 c.getString("prefixe", ""),
                 clamp(c, "limites.poids-max", 12000, 1000, 100_000, log),
-                clamp(c, "saisie.delai", 60, 10, 600, log),
                 dateFormat(c.getString("dons.format-date", DEFAULT_DATE), log),
                 namespaces(c.getStringList("origines.ignorer"), log),
                 AllowedCommands.of(commands(c, log), log),
@@ -102,7 +109,7 @@ public record Settings(String prefix, int weightMax, int inputSeconds,
             centered = false;
         }
         return new Pack(url, sha1, c.getBoolean("pack.obligatoire"), c.getBoolean("pack.menus"), titleColor(c, log), frames(c, log),
-                widths, menuFrames, centered, c.getBoolean("pack.effets"));
+                widths, menuFrames, centered, clamp(c, "pack.retrait", 8, 0, 40, log), c.getBoolean("pack.effets"), c.getBoolean("pack.objets"));
     }
 
     /** pack.couleur-titre : « #RRGGBB » ; sans guillemets, YAML prend le # pour un commentaire et la valeur est vide. */

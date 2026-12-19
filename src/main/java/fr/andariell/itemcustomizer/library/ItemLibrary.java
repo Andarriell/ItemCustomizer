@@ -41,7 +41,10 @@ public final class ItemLibrary {
 
     /** Identifiant d'un item : sert de clé YAML (donc jamais de point) et se tape dans les commandes. */
     public static final Pattern ID = Pattern.compile("[a-z0-9_-]{1,32}");
-    /** Identifiant de bibliothèque posé sur les copies données (pour les reconnaître, plus tard pour l'API). */
+    /**
+     * Identifiant de bibliothèque posé sur chaque exemplaire. Un pack de ressources s'en sert pour reconnaître l'item et
+     * lui donner sa texture (voir le README) : ne pas renommer cette clé.
+     */
     public static final NamespacedKey ID_TAG = NamespacedKey.fromString("itemcustomizer:id");
 
     /** Limite d'édition maximale (exemplaires d'un même item). */
@@ -144,6 +147,25 @@ public final class ItemLibrary {
         return id;
     }
 
+    /** Identifiant de bibliothèque que porte cet exemplaire, ou null. */
+    public static String idOf(ItemStack item) {
+        return item.getPersistentDataContainer().get(ID_TAG, PersistentDataType.STRING);
+    }
+
+    /** Copie de cet exemplaire, avec cet identifiant. */
+    static ItemStack marked(ItemStack item, String id) {
+        ItemStack copy = item.clone();
+        copy.editPersistentDataContainer(pdc -> pdc.set(ID_TAG, PersistentDataType.STRING, id));
+        return copy;
+    }
+
+    /** {@code now} est-il {@code before} (qui n'avait pas d'identifiant), tel qu'il est resté ou une fois identifié ? */
+    public static boolean sameOrMarked(ItemStack now, ItemStack before) {
+        if (now.isSimilar(before)) return true;
+        String id = idOf(now);
+        return id != null && idOf(before) == null && now.isSimilar(marked(before, id));
+    }
+
     // ------------------------------------------------------------------ lecture
 
     public void load() {
@@ -229,9 +251,8 @@ public final class ItemLibrary {
      */
     public void put(String id, ItemStack source, String author) {
         checkWritable();
-        ItemStack item = source.clone();
+        ItemStack item = marked(source, id);
         item.setAmount(1);
-        item.editPersistentDataContainer(pdc -> pdc.set(ID_TAG, PersistentDataType.STRING, id));
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
         yaml.set("items." + id + ".item", Base64.getEncoder().encodeToString(item.serializeAsBytes()));
         yaml.set("items." + id + ".auteur", author);

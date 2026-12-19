@@ -193,7 +193,7 @@ final class AttributeMenu extends EditorMenu {
 
     /**
      * Remplace la valeur du modificateur {@code index} (null = le retirer). {@code expected} vérifie que la liste n'a
-     * pas changé entre l'affichage et la réponse dans le chat.
+     * pas changé entre l'affichage et la réponse.
      */
     private boolean replace(ItemStack it, int index, ItemAttributeModifiers.Entry expected, Double amount) {
         List<ItemAttributeModifiers.Entry> mods = modifiers(it);

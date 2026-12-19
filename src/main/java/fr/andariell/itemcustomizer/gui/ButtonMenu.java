@@ -21,7 +21,7 @@ import java.util.function.Predicate;
 
 /**
  * Base des menus d'édition : boutons « Retour » et « Fermer » en bas, boutons recalculés à chaque affichage à partir
- * de ce qui est réellement édité (jamais d'un état gardé dans le menu), questions dans le chat et réglages de valeurs
+ * de ce qui est réellement édité (jamais d'un état gardé dans le menu), questions dans une fenêtre et réglages de valeurs
  * qui reviennent ici.
  */
 abstract class ButtonMenu implements Menu {
@@ -78,7 +78,6 @@ abstract class ButtonMenu implements Menu {
             explainGone();
             return;
         }
-        plugin.chat().cancel(player);
         render();
         player.openInventory(inv);
     }
@@ -114,24 +113,24 @@ abstract class ButtonMenu implements Menu {
     }
 
     /**
-     * Demande un texte dans le chat (le menu se ferme), l'applique puis rouvre ce menu. {@code current} : texte
-     * actuel proposé en lien cliquable (null : aucun). La permission et l'existence sont revérifiées en appliquant.
+     * Demande un texte dans une fenêtre (le menu se ferme), l'applique puis rouvre ce menu. {@code apply} renvoie true si
+     * c'est accepté ; sinon la fenêtre revient avec le message qu'il a envoyé. La permission et l'existence sont
+     * revérifiées en appliquant.
      */
-    protected final void ask(String question, String current, Consumer<String> apply) {
-        ask(question, current, apply, this::open);
+    protected final void ask(Question question, Predicate<String> apply) {
+        ask(question, apply, this::open);
     }
 
-    /** {@code then} : suite après la réponse ou « annuler » (par défaut, rouvrir ce menu). */
-    protected final void ask(String question, String current, Consumer<String> apply, Runnable then) {
-        plugin.chat().ask(player, question, current, text -> {
-            if (text != null && !text.isBlank()) {
-                apply.accept(text); // en cas d'échec, le message a déjà expliqué pourquoi
-            } else if (!available()) {
-                explainGone();
-                return;
-            }
-            if (available() && player.hasPermission(Perms.STAFF)) then.run();
-        });
+    /** {@code then} : suite après la réponse ou « Annuler » (par défaut, rouvrir ce menu). */
+    protected final void ask(Question question, Predicate<String> apply, Runnable then) {
+        ask(question, apply, then, List.of());
+    }
+
+    /** {@code more} : boutons qui enregistrent aussi la réponse, mais mènent ailleurs. */
+    protected final void ask(Question question, Predicate<String> apply, Runnable then, List<AskDialog.Go> more) {
+        AskDialog.open(plugin, player, question, apply, () -> available() && player.hasPermission(Perms.STAFF), then, () -> {
+            if (!available()) explainGone();
+        }, more);
     }
 
     /**
@@ -165,7 +164,7 @@ abstract class ButtonMenu implements Menu {
     }
 
     /**
-     * Choisit une couleur (palette, réglage fin ou code dans le chat) puis {@code apply} l'applique et renvoie true si
+     * Choisit une couleur (palette, réglage fin ou code écrit) puis {@code apply} l'applique et renvoie true si
      * c'est accepté ; null = « par défaut », proposé si {@code resettable}.
      */
     protected final void pickColor(String title, Color current, boolean resettable, Predicate<Color> apply) {
@@ -184,15 +183,14 @@ abstract class ButtonMenu implements Menu {
                     }, null,
                     v -> apply.test(Color.fromRGB((int) v[0], (int) v[1], (int) v[2])),
                     () -> pickColor(title, current, resettable, apply));
-        }, () -> ask("<yellow>Écris la couleur : <white>#ff8800</white> ou <white>255 136 0</white>.",
-                current == null ? null : Values.hex(current), text -> {
+        }, () -> ask(Question.word("Code de la couleur", "Couleur", current == null ? null : Values.hex(current),
+                "<yellow>Par exemple <white>#ff8800</white> ou <white>255 136 0</white>."), text -> {
                     Color chosen = Values.color(text);
-                    if (chosen == null) invalid("une couleur #rrggbb ou trois nombres de 0 à 255");
-                    else apply.test(chosen);
+                    return chosen == null ? invalid("une couleur #rrggbb ou trois nombres de 0 à 255") : apply.test(chosen);
                 }), this::open).open();
     }
 
-    /** Message d'erreur de saisie, puis le menu est rouvert par {@link #ask}. */
+    /** Dit pourquoi une réponse est refusée ; {@link #ask} le montre dans la fenêtre. */
     protected final boolean invalid(String what) {
         plugin.msg().send(player, "<red>Valeur invalide : <gray>" + what);
         return false;

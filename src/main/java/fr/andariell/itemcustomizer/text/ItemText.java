@@ -1,6 +1,7 @@
 package fr.andariell.itemcustomizer.text;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -134,7 +135,14 @@ public final class ItemText {
      * pouvoir le modifier. Seules les couleurs et la mise en forme sont reproduites, comme à la saisie.
      */
     public static String toMiniMessage(Component c) {
-        return SAFE_MM.serialize(c.decoration(TextDecoration.ITALIC, TextDecoration.State.NOT_SET));
+        return SAFE_MM.serialize(written(c).decoration(TextDecoration.ITALIC, TextDecoration.State.NOT_SET));
+    }
+
+    /** MiniMessage refuse un texte que le jeu traduit lui-même (nom d'objet, touche...) : il est remplacé par ses mots. */
+    private static Component written(Component c) {
+        List<Component> children = c.children().stream().map(ItemText::written).toList();
+        return c instanceof TextComponent ? c.children(children)
+                : Component.text(plain(c.children(List.of())), c.style()).children(children);
     }
 
     // ------------------------------------------------------------------ mesures

@@ -4,6 +4,7 @@ import fr.andariell.itemcustomizer.Perms;
 import fr.andariell.itemcustomizer.action.ActionSigner;
 import fr.andariell.itemcustomizer.action.ActionStore;
 import fr.andariell.itemcustomizer.action.ItemBehavior;
+import fr.andariell.itemcustomizer.integration.ItemOrigins;
 import fr.andariell.itemcustomizer.text.ItemText;
 import fr.andariell.itemcustomizer.text.Msg;
 import net.kyori.adventure.text.Component;
@@ -12,6 +13,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -130,6 +132,7 @@ public final class LibraryActions {
         }
         library.put(id, held, p.getName());
         msg.send(p, "<green>Item enregistré dans la bibliothèque sous « <id> ».", Msg.ph("id", id));
+        markCopies(p, id);
         return true;
     }
 
@@ -156,7 +159,32 @@ public final class LibraryActions {
         msg.send(p, "<green>« <id> » mis à jour : les prochains dons utiliseront cette version."
                 + (e.distributed() > 0 ? " <gray>Les " + e.distributed() + " exemplaire(s) déjà donné(s) ne changent pas." : ""),
                 Msg.ph("id", e.id()));
+        markCopies(p, e.id());
         return true;
+    }
+
+    /**
+     * Pose l'identifiant sur les exemplaires identiques que le joueur a sur lui. Pris avant l'enregistrement, ils ne
+     * l'ont pas : le pack de ressources ne les reconnaît pas, et un objet resterait sans texture à côté d'un autre,
+     * pareil, qui l'a. Rien d'autre ne change : ni comptés ni certifiés, ils n'entrent pas dans une édition limitée.
+     * Jamais un item ordinaire (il ne s'empilerait plus avec les autres) ni celui d'un autre plugin.
+     */
+    private void markCopies(Player p, String id) {
+        ItemStack saved = library.get(id).item(), mine = draftCopy(p, saved);
+        PlayerInventory inv = p.getInventory();
+        int count = 0;
+        for (int slot = 0; slot < inv.getSize(); slot++) {
+            ItemStack item = inv.getItem(slot);
+            if (!ItemOrigins.madeHere(item) || ItemLibrary.idOf(item) != null) continue;
+            ItemStack marked = ItemLibrary.marked(item, id);
+            if (!marked.isSimilar(saved) && !marked.isSimilar(mine)) continue;
+            inv.setItem(slot, marked);
+            count += marked.getAmount();
+        }
+        if (count > 0) {
+            msg.send(p, "<gray>Identifiant posé aussi sur <white>" + count + "</white> exemplaire(s) identique(s) de ton "
+                    + "inventaire, hors compteur et sans certificat.");
+        }
     }
 
     /** Item que {@code s} peut supprimer, ou null (avec un message) : à lire pour demander confirmation avant {@link #delete}. */

@@ -1,6 +1,6 @@
 # ItemCustomizer : items proposés par « Créer un objet » (/itemcustomizer creer).
 #
-# Le sélecteur ne montre que les items listés ici : on garde des bases cohérentes pour des items de RP et des
+# Les onglets ne montrent que les items listés ici : on garde des bases cohérentes pour des items de RP et des
 # récompenses d'event, plutôt que tout le menu créatif (1 400 items, surtout des blocs).
 #
 # - Un onglet par section, dans l'ordre du fichier : 9 au maximum (une rangée du menu).
@@ -10,7 +10,7 @@
 #           "#minecraft:swords" ajoute tous les items d'un tag du jeu : les nouveautés des futures versions
 #           de Minecraft y apparaissent toutes seules.
 # - Un identifiant inconnu est signalé dans la console au démarrage (et à /itemcustomizer reload), puis ignoré.
-# - La recherche du sélecteur ne cherche que parmi ces items.
+# - La recherche (la boussole) va dans tout Minecraft et montre ces items en premier.
 # - Supprime ce fichier pour retrouver la liste d'origine au prochain démarrage.
 
 onglets:

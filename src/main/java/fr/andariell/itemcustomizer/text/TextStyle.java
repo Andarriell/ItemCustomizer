@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 /**
  * Mise en forme réglée depuis le menu, sans balises à écrire : couleur unie ou dégradé, gras, italique, souligné,
  * barré. Elle s'écrit en tête du texte source ({@link TextSource}), devant le texte brut échappé, et se relit depuis
- * ce texte source. Un texte mis en forme autrement (balises ou codes &amp; tapés dans le chat, charte de rareté) n'est
+ * ce texte source. Un texte mis en forme autrement (balises ou codes &amp; tapés à la main, charte de rareté) n'est
  * pas de cette forme : on ne peut alors que deviner son style ({@link #guess}), et le régler le remplace.
  */
 public record TextStyle(List<TextColor> colors, boolean bold, boolean italic, boolean underlined,

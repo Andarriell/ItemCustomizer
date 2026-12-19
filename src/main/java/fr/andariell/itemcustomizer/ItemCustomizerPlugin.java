@@ -13,7 +13,6 @@ import fr.andariell.itemcustomizer.edit.Drafts;
 import fr.andariell.itemcustomizer.edit.ItemEditor;
 import fr.andariell.itemcustomizer.edit.Rarities;
 import fr.andariell.itemcustomizer.edit.TextEditor;
-import fr.andariell.itemcustomizer.gui.ChatInput;
 import fr.andariell.itemcustomizer.gui.ItemCatalog;
 import fr.andariell.itemcustomizer.gui.Menu;
 import fr.andariell.itemcustomizer.gui.MenuListener;
@@ -45,12 +44,11 @@ import java.util.regex.Pattern;
 
 public final class ItemCustomizerPlugin extends JavaPlugin {
 
-    /** Relu par le thread du chat (délai de saisie) : volatile pour qu'il voie la valeur après un /ic reload. */
+    /** Relu hors du thread du jeu (items envoyés au client) : volatile pour que la valeur suive un /ic reload. */
     private volatile Settings settings;
     private Msg msg;
     private ItemEditor editor;
     private TextEditor texts;
-    private ChatInput chat;
     private ItemLibrary library;
     private LibraryActions libraryActions;
     private ActionEditor actions;
@@ -66,7 +64,7 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
     private TestRecipes testRecipes;
     /** Items de la bibliothèque utilisables dans les recettes de brassage. */
     private final BrewingIngredients ingredients = new BrewingIngredients();
-    /** Items proposés par « Créer un objet » (creation.yml). */
+    /** Items proposés par « Créer un objet » (creation.yml), et leur recherche (recherche.yml). */
     private volatile ItemCatalog catalog;
     /** Pack de ressources : décor des menus et cadres d'infobulle, pour ceux qui l'ont chargé. */
     private ServerPack pack;
@@ -85,7 +83,6 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         msg = new Msg(() -> settings.prefix(), () -> CommandName.current(this));
         editor = new ItemEditor(msg, getLogger());
         texts = new TextEditor(() -> settings, msg, editor);
-        chat = new ChatInput(this, msg, () -> settings.inputSeconds());
         library = new ItemLibrary(new File(getDataFolder(), "bibliotheque.yml"), getLogger());
         library.load();
         // Clé secrète qui signe les pouvoirs des items et les certificats des récompenses (voir ActionSigner) : null
@@ -112,7 +109,6 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         loadCatalog();
         loadRarities();
 
-        getServer().getPluginManager().registerEvents(chat, this);
         getServer().getPluginManager().registerEvents(drafts, this);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
         pack = new ServerPack(this, () -> settings.pack());
@@ -174,11 +170,16 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
         rarities = Rarities.load(file, getLogger());
     }
 
-    /** creation.yml : écrit avec la liste d'origine s'il n'existe pas (jamais écrasé), puis lu. */
+    /** creation.yml et recherche.yml : écrits avec leur contenu d'origine s'ils n'existent pas (jamais écrasés), puis lus. */
     private void loadCatalog() {
-        File file = new File(getDataFolder(), "creation.yml");
-        if (!file.exists()) saveResource("creation.yml", false);
-        catalog = ItemCatalog.load(file, getLogger());
+        catalog = ItemCatalog.load(ownFile("creation.yml"), ownFile("recherche.yml"), getLogger());
+    }
+
+    /** Un fichier du serveur, écrit avec son contenu d'origine s'il n'existe pas. */
+    private File ownFile(String name) {
+        File file = new File(getDataFolder(), name);
+        if (!file.exists()) saveResource(name, false);
+        return file;
     }
 
     private void loadSettings() {
@@ -252,7 +253,6 @@ public final class ItemCustomizerPlugin extends JavaPlugin {
     public Msg msg() { return msg; }
     public ItemEditor editor() { return editor; }
     public TextEditor texts() { return texts; }
-    public ChatInput chat() { return chat; }
     public LibraryActions library() { return libraryActions; }
     public ActionEditor actions() { return actions; }
     public Drafts drafts() { return drafts; }

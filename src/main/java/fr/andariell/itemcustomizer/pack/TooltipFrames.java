@@ -7,7 +7,9 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -28,15 +30,19 @@ import java.util.Set;
  * <p>
  * Avec {@code centered}, le nom et les lignes du palier sont mis au milieu et une ligne vide suit le nom. Le nom est écrit avec la
  * police « itemcustomizer:nom », la même que celle du jeu, 3 pixels plus bas : il laisse la place à l'ornement du haut.
+ * <p>
+ * Sans {@code centered}, tout reste à gauche : {@code indent} pixels devant chaque ligne l'écartent des coins du cadre. Les lignes
+ * que le jeu ajoute lui-même (enchantements, attributs...) n'existent que chez le client : elles gardent leur place.
  *
  * @param tiers    paliers dont le pack contient le cadre
  * @param widths   largeurs de texte dessinées, de la plus petite à la plus grande ; vide : un seul cadre par palier
  * @param menus    largeurs dessinées pour les boutons de menu ; vide : leur infobulle reste ordinaire
  * @param centered nom et palier au milieu (demande des largeurs)
+ * @param indent   sans {@code centered}, pixels devant chaque ligne (demande des largeurs, donc la police des espaces)
  */
-record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menus, boolean centered) {
+record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menus, boolean centered, int indent) {
 
-    static final TooltipFrames NONE = new TooltipFrames(Set.of(), List.of(), List.of(), false);
+    static final TooltipFrames NONE = new TooltipFrames(Set.of(), List.of(), List.of(), false, 0);
     private static final String NAMESPACE = "itemcustomizer", FOLDER = "infobulle/", MENU = "infobulle-menu";
     private static final Key SPACES = Key.key(NAMESPACE, "espaces"), NAMES = Key.key(NAMESPACE, "nom");
     private static final char FIRST_SPACE = '\uE000';
@@ -53,6 +59,11 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
     /** Aucun cadre : rien à changer dans les paquets. */
     boolean none() {
         return tiers.isEmpty() && menus.isEmpty();
+    }
+
+    /** Les noms envoyés portent-ils des espaces ? Une enclume les recopierait dans sa zone de texte. */
+    boolean movesNames() {
+        return centered || indent > 0 && !(widths.isEmpty() && menus.isEmpty());
     }
 
     /**
@@ -75,6 +86,9 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
         ItemStack out = item.clone();
         out.setData(DataComponentTypes.TOOLTIP_STYLE, frame.style());
         if (frame.name() != name) out.setData(DataComponentTypes.CUSTOM_NAME, frame.name());
+        else if (name == null && moveName && !centered && indent > 0 && !(tiered ? widths : menus).isEmpty()) {
+            out.setData(DataComponentTypes.CUSTOM_NAME, borrowedName(item.effectiveName()));
+        }
         if (!frame.lore().isEmpty()) out.setData(DataComponentTypes.LORE, ItemLore.lore(frame.lore()));
         return out;
     }
@@ -90,7 +104,8 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
         ItemStack out = item.clone();
         out.resetData(DataComponentTypes.TOOLTIP_STYLE);
         Component name = item.getData(DataComponentTypes.CUSTOM_NAME);
-        if (name != null) out.setData(DataComponentTypes.CUSTOM_NAME, originalName(name));
+        if (name != null && isBorrowed(name)) out.resetData(DataComponentTypes.CUSTOM_NAME);
+        else if (name != null) out.setData(DataComponentTypes.CUSTOM_NAME, originalName(name));
         ItemLore lore = item.getData(DataComponentTypes.LORE);
         if (lore != null && !lore.lines().isEmpty()) {
             List<Component> lines = originalLore(lore.lines());
@@ -116,6 +131,8 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
         boolean move = centered && moveName && name != null && TextWidth.known(name);
         int text = name == null ? UNKNOWN_NAME : TextWidth.of(name) + (move ? 2 * CORNER : 0);
         for (Component line : lore) text = Math.max(text, TextWidth.of(line));
+        int side = centered ? 0 : indent;
+        text += 2 * side; // autant à droite : une ligne qui remplit l'infobulle ne touche pas l'autre bord
         int width = widths.getLast();
         for (int w : widths) {
             if (w >= text) {
@@ -124,7 +141,10 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
             }
         }
         Key style = Key.key(NAMESPACE, path + "_" + width);
-        if (!centered) return new Frame(style, name, text < width ? widen(lore, width) : lore);
+        if (!centered) {
+            return new Frame(style, side > 0 && moveName && name != null ? indentedName(name) : name,
+                    side > 0 || text < width ? widen(lore, Math.max(width, text), side) : lore);
+        }
         int shown = Math.max(width, text); // un texte plus large que tous les dessins étire le dernier
         return new Frame(style, move ? centeredName(name, shown) : name, airy(lore, tierLines, shown));
     }
@@ -153,16 +173,43 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
         return out;
     }
 
-    /** Le nom d'avant {@link #centeredName}. */
+    /** Le nom d'avant {@link #centeredName} ou {@link #indentedName}. */
     static Component originalName(Component name) {
-        if (!NAMES.equals(name.font()) || !(name instanceof TextComponent t) || !t.content().isEmpty()) return name;
+        if (!startsWithSpaces(name)) return name;
         return name.children().stream().filter(c -> !isSpaces(c)).findFirst().orElse(name);
+    }
+
+    // ------------------------------------------------------------------ texte écarté du bord
+
+    /** Espaces des deux côtés, comme {@link #centeredName} et pour la même raison. */
+    private Component indentedName(Component name) {
+        return Component.textOfChildren(spaces(indent), name, spaces(indent));
+    }
+
+    /**
+     * Un item sans nom à lui : celui que le jeu lui donne, écarté du bord. Sans espaces à la fin, pour savoir au retour qu'il
+     * n'avait pas de nom. Le jeu met en italique tout nom ajouté : pas celui-ci.
+     */
+    private Component borrowedName(Component name) {
+        return Component.textOfChildren(spaces(indent), name.decoration(TextDecoration.ITALIC, false));
+    }
+
+    static boolean isBorrowed(Component name) {
+        return startsWithSpaces(name) && name.children().size() == 2;
+    }
+
+    private static boolean startsWithSpaces(Component c) {
+        return c instanceof TextComponent t && t.content().isEmpty() && !c.children().isEmpty() && isSpaces(c.children().getFirst());
     }
 
     // ------------------------------------------------------------------ largeur
 
-    /** Élargit une ligne vide s'il y en a une (le résultat est alors exact), sinon la dernière. */
-    private static List<Component> widen(List<Component> lore, int width) {
+    /**
+     * Élargit une ligne vide s'il y en a une (le résultat est alors exact), sinon la dernière.
+     *
+     * @param side espace laissé devant chaque ligne
+     */
+    private static List<Component> widen(List<Component> lore, int width, int side) {
         if (lore.isEmpty()) return lore;
         int at = lore.size() - 1;
         for (int i = 0; i < lore.size(); i++) {
@@ -171,8 +218,16 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
                 break;
             }
         }
-        List<Component> out = new ArrayList<>(lore);
-        out.set(at, Component.textOfChildren(lore.get(at), spaces(width - TextWidth.of(lore.get(at)))));
+        List<Component> out = new ArrayList<>(lore.size());
+        for (int i = 0; i < lore.size(); i++) {
+            Component line = lore.get(i);
+            int before = ItemText.isBlank(line) ? 0 : side;
+            List<Component> parts = new ArrayList<>(3);
+            if (before > 0) parts.add(spaces(before));
+            parts.add(line);
+            if (i == at) parts.add(spaces(width - before - TextWidth.of(line)));
+            out.add(parts.size() == 1 ? line : Component.textOfChildren(parts.toArray(ComponentLike[]::new)));
+        }
         return out;
     }
 
@@ -184,10 +239,11 @@ record TooltipFrames(Set<String> tiers, List<Integer> widths, List<Integer> menu
     /** Une ligne sans ses espaces. Vide, elle n'a gardé qu'eux : Adventure retire les textes vides. */
     private static Component narrow(Component line) {
         List<Component> parts = line.children();
-        if (!(line instanceof TextComponent t) || !t.content().isEmpty() || parts.isEmpty() || parts.size() > 2) return line;
-        boolean before = isSpaces(parts.getFirst()), after = isSpaces(parts.getLast());
-        if (parts.size() == 1) return before ? Component.empty() : line;
-        return after ? parts.getFirst() : before ? parts.getLast() : line;
+        if (!(line instanceof TextComponent t) || !t.content().isEmpty() || parts.isEmpty()) return line;
+        int from = isSpaces(parts.getFirst()) ? 1 : 0, to = parts.size();
+        if (to > from && isSpaces(parts.getLast())) to--;
+        if (to - from == parts.size() || to - from > 1) return line; // pas une ligne que nous avons écartée ou élargie
+        return to == from ? Component.empty() : parts.get(from);
     }
 
     private static boolean isSpaces(Component c) {

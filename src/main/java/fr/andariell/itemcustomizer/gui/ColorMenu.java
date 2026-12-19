@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Choix d'une couleur sans le chat : palette (les 16 teintures de Minecraft et quelques couleurs en plus), réglage
- * fin rouge/vert/bleu, et code hexadécimal dans le chat pour qui l'a déjà (copié d'un site).
+ * Choix d'une couleur : palette (les 16 teintures de Minecraft et quelques couleurs en plus), réglage
+ * fin rouge/vert/bleu, et code hexadécimal pour qui l'a déjà (copié d'un site).
  */
 final class ColorMenu implements Menu {
 
@@ -56,28 +56,28 @@ final class ColorMenu implements Menu {
             new Swatch("Rose vif", Color.fromRGB(0xFF1493)),
             new Swatch("Argent", Color.fromRGB(0xC0C0C0)));
 
-    private static final int SIZE = 45, FINE = 29, CURRENT = 31, CHAT = 33, BACK = 36, RESET = 40, CLOSE = 44;
+    private static final int SIZE = 45, FINE = 29, CURRENT = 31, CODE = 33, BACK = 36, RESET = 40, CLOSE = 44;
 
     private final Player player;
     private final Color current;
     private final boolean resettable;
     private final Consumer<Color> onPick;
-    private final Runnable onFine, onChat, onBack;
+    private final Runnable onFine, onCode, onBack;
     private final MenuLook look;
     private final Inventory inv;
 
     /**
      * {@code onPick} reçoit la couleur choisie, ou null pour « par défaut » (proposé si {@code resettable}).
-     * {@code onFine} : réglage rouge/vert/bleu ; {@code onChat} : saisie du code dans le chat.
+     * {@code onFine} : réglage rouge/vert/bleu ; {@code onCode} : code à écrire.
      */
     ColorMenu(Player player, String title, Color current, boolean resettable,
-              Consumer<Color> onPick, Runnable onFine, Runnable onChat, Runnable onBack) {
+              Consumer<Color> onPick, Runnable onFine, Runnable onCode, Runnable onBack) {
         this.player = player;
         this.current = current;
         this.resettable = resettable;
         this.onPick = onPick;
         this.onFine = onFine;
-        this.onChat = onChat;
+        this.onCode = onCode;
         this.onBack = onBack;
         this.look = MenuLook.of(player);
         this.inv = look.inventory(this, SIZE, Msg.parse(title));
@@ -113,9 +113,9 @@ final class ColorMenu implements Menu {
         now.add(current == null ? "<dark_gray>aucune" : "<" + Values.hex(current) + ">■ <white>" + Values.hex(current));
         inv.setItem(CURRENT, current == null ? Icons.of(Material.GLASS, "<white><bold>Couleur actuelle", now)
                 : swatch(current, "<white><bold>Couleur actuelle", now));
-        inv.setItem(CHAT, Icons.of(Material.NAME_TAG, "<white><bold>Code couleur",
+        inv.setItem(CODE, Icons.of(Material.NAME_TAG, "<white><bold>Code couleur",
                 "<gray>Pour coller un code déjà connu,", "<gray>ex. <white>#ff8800</white>.", "",
-                "<yellow>Clic : écrire dans le chat"));
+                "<yellow>Clic : écrire le code"));
         inv.setItem(BACK, Icons.of(Material.ARROW, "<yellow>« Retour"));
         if (resettable && current != null) {
             inv.setItem(RESET, Icons.of(Material.BUCKET, "<white><bold>Par défaut", "<gray>Retire la couleur.", "",
@@ -137,7 +137,7 @@ final class ColorMenu implements Menu {
         }
         switch (slot) {
             case FINE -> onFine.run();
-            case CHAT -> onChat.run();
+            case CODE -> onCode.run();
             case BACK -> onBack.run();
             case RESET -> {
                 if (resettable && current != null) onPick.accept(null);

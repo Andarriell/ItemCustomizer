@@ -9,7 +9,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 
 /**
- * Assombrit le décor derrière une fenêtre de saisie ({@link CommandDialog}) : le client y écrit sans fond, et le texte se
+ * Assombrit le décor derrière une fenêtre de saisie ({@link TextDialog}) : le client y écrit sans fond, et le texte se
  * lit mal devant la neige ou le ciel. Le jeu n'a pas de réglage pour cela ; on envoie donc une cécité au client seul. Le
  * serveur ne donne aucun effet au joueur : rien ne change pour le jeu, ni pour les autres.
  * <p>

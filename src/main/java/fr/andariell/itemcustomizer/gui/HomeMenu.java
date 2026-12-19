@@ -39,7 +39,6 @@ public final class HomeMenu implements Menu {
     }
 
     private void open() {
-        plugin.chat().cancel(player);
         render();
         player.openInventory(inv);
     }
